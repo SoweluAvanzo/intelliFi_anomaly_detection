@@ -138,6 +138,13 @@ def fig_rq2_lp_economics():
     reb = json.loads((EXPORT / "rq2_v2_rebate_summary.json").read_text())
     mk = json.loads((EXPORT / "corrector_markout.json").read_text())
     fees = float(reb["taker_fees_musd"]); rebate = float(reb["rebate_musd"])
+    # the pool rule applied to the fees actually charged (scripts/62) replaces the published-rate model of
+    # scripts/50, which assumes one fee rate per category and overstates the rebate
+    tiers = DOCS / "rebate_tier_replay.json"
+    if tiers.exists():
+        ws = json.loads(tiers.read_text()).get("rq2_correctors", {}).get("whole_sample")
+        if ws:
+            rebate = ws["pool_usdc"] / 1e6
     mko = {c["horizon_s"]: c["total_dollar_markout"] / 1e6 for c in mk["curve"]}
     hz = [60, 300, 900]; labels = ["1 min", "5 min", "15 min"]
     x = np.arange(len(hz)); rb = [rebate] * len(hz); mv = [mko[h] for h in hz]

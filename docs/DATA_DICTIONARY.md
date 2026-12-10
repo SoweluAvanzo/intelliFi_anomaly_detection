@@ -393,12 +393,18 @@ taker-order row (§3). `feeRate` is set per **category**:
 | Category | Taker `feeRate` | Maker rebate share |
 |---|---|---|
 | Crypto | 0.07 | 20% |
-| Sports | 0.05 | 20% |
+| Sports | 0.03 until 9 Jul 2026, 0.05 from 10 Jul 2026 | 20% |
 | Economics / Culture / Weather / Other–General | 0.05 | 25% |
 | Finance / Politics / Tech / Mentions | 0.04 | 25% |
 | **Geopolitics / world events** | **0 (fee-free)** | — |
 
 (Polymarket sets these at its discretion and may change them; the rebate column is explained in §10.3.)
+
+The rates above are the ones observed on the tape as `fee / [p·(1−p)·s]`. Only the crypto rate was constant over the
+V2 sample: the sports rate changed on 10 Jul 2026, and a third to a half of the volume in the other fee-bearing
+categories is in markets that charge no fee. Applying one rate per category therefore overstates the fees charged in
+the sample by about 23% (modeled \$189.1M against \$153.0M recorded); any fee or rebate total must be computed from
+`fee_raw`, as `scripts/62_rebate_tier_replay.py` does.
 
 **Fee-curve properties.** Both `p(1−p)` (V2) and `min(p,1−p)` (V1) are **symmetric** — a trade at `p`
 and the matching trade at `1−p` pay the same dollar fee (a 30¢ buy ≡ a 70¢ buy) — **zero at the

@@ -1,0 +1,140 @@
+{
+ "all_negrisk_taker_trades": {
+  "n": 21594924,
+  "usdc": 1722716541.3603911,
+  "fee": 24268427.49496,
+  "pnl": -28169192.012355976
+ },
+ "anti_corrective": {
+  "n": 5875962,
+  "usdc": 657953288.4234123,
+  "fee": 9729962.12068038,
+  "pnl": -17724689.676683642,
+  "magnitude": 69285.88414687307
+ },
+ "scored_trades": 17137330,
+ "episodes": 210993,
+ "n_episode_closers": 31487,
+ "reconciles": true,
+ "rules": {
+  "any": {
+   "label": "any trade that narrows the gap",
+   "n": 5574356,
+   "usdc": 307836679.94905007,
+   "fee": 4564695.801539038,
+   "pnl_before_fees": 521898.94855179964,
+   "magnitude": 66880.76940656707,
+   "fee_pct_of_volume": 1.4828303769045779,
+   "edge_pct_of_volume": 0.16953760956562386,
+   "pct_of_platform_fees": 2.982764816489443,
+   "pct_of_rebate_pool": 14.707622939851746,
+   "pct_of_negrisk_taker_fees": 18.809194796354326
+  },
+  "gap_low": {
+   "label": "narrows a gap above 2 cents",
+   "n": 3231441,
+   "usdc": 92194660.94131148,
+   "fee": 1660590.5983886765,
+   "pnl_before_fees": 3244542.4973651106,
+   "magnitude": 60437.759648994885,
+   "fee_pct_of_volume": 1.8011787032285544,
+   "edge_pct_of_volume": 3.5192303591533296,
+   "pct_of_platform_fees": 1.0850999555757659,
+   "pct_of_rebate_pool": 5.350485868155515,
+   "pct_of_negrisk_taker_fees": 6.842596615431896
+  },
+  "gap_high": {
+   "label": "narrows a gap above 5 cents",
+   "n": 1932828,
+   "usdc": 31258591.98206571,
+   "fee": 623461.4088598411,
+   "pnl_before_fees": 847870.8891706725,
+   "magnitude": 49975.83988482847,
+   "fee_pct_of_volume": 1.994528125955083,
+   "edge_pct_of_volume": 2.7124410775032013,
+   "pct_of_platform_fees": 0.4073959877368116,
+   "pct_of_rebate_pool": 2.0088162974557124,
+   "pct_of_negrisk_taker_fees": 2.5690226900334596,
+   "reach": {
+    "wallets_receiving": 109937,
+    "fee_to_episode_closers": 474494.0139800024,
+    "share_to_episode_closers_pct": 76.10639684140412,
+    "top10_pct": 15.282737370100476,
+    "top100_pct": 32.40857749470963,
+    "top1000_pct": 59.360275138233185
+   }
+  },
+  "episode": {
+   "label": "narrows the gap during an episode (RQ2 definition)",
+   "n": 2368994,
+   "usdc": 42613087.52359896,
+   "fee": 860682.0619895284,
+   "pnl_before_fees": 1056473.4073521364,
+   "magnitude": 53916.60646372619,
+   "fee_pct_of_volume": 2.019759918857994,
+   "edge_pct_of_volume": 2.4792228602704873,
+   "pct_of_platform_fees": 0.5624059705841487,
+   "pct_of_rebate_pool": 2.7731502358970133,
+   "pct_of_negrisk_taker_fees": 3.5465093985519767,
+   "reach": {
+    "wallets_receiving": 131437,
+    "fee_to_episode_closers": 618420.4684100014,
+    "share_to_episode_closers_pct": 71.85237101144389,
+    "top10_pct": 15.63245936239398,
+    "top100_pct": 31.804550860173652,
+    "top1000_pct": 58.41072024408492
+   }
+  }
+ },
+ "inputs": {
+  "platform_fees": 153035726.32694,
+  "rebate_pool": 31036258.00176416,
+  "high": 0.05,
+  "low": 0.02,
+  "min_cand": 3,
+  "stale_s": 172800,
+  "rows_with_null_outcome_or_fee": 0
+ },
+ "reconciliation": {
+  "trades": {
+   "this_run": 21594924.0,
+   "reference": 21594924.0
+  },
+  "volume": {
+   "this_run": 1722716541.3603911,
+   "reference": 1722716541.3613136
+  },
+  "fees": {
+   "this_run": 24268427.49496,
+   "reference": 24268427.494960237
+  },
+  "pnl": {
+   "this_run": -28169192.012355976,
+   "reference": -28169192.012377307
+  },
+  "corrective_trades": {
+   "this_run": 5574356.0,
+   "reference": 5574356.0
+  },
+  "anti_corrective_trades": {
+   "this_run": 5875962.0,
+   "reference": 5875962.0
+  },
+  "episode_wins": {
+   "this_run": 210929.0,
+   "reference": 210929.0
+  },
+  "corrective_magnitude": {
+   "this_run": 66880.76940656707,
+   "reference": 66880.7694069637
+  },
+  "anti_magnitude": {
+   "this_run": 69285.88414687307,
+   "reference": 69285.88414729336
+  },
+  "episodes": {
+   "this_run": 210993.0,
+   "reference": 210993.0
+  }
+ }
+}

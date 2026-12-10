@@ -51,9 +51,13 @@ of notional vs ~0.09% for favorites (p>0.90) — ~40×; smallest takers pay ~2×
 | 5 | `scripts/50_maker_rebate.py` | `data/export/rq2_v2_rebate*` (fee's return side) |
 | 6 | `scripts/51_episode_dynamics.py [--source v2\|v1]` | `data/export/episode_dynamics_{v2,v1}.{json,_episodes,_unconverged}.parquet` |
 | 7 | `scripts/52_fee_did.py` | `data/export/fee_did.json` (causal layer: baseline + refined DiD) |
+| 8 | `scripts/58_asar_extract.py`, `scripts/59_asar_model.py` | `data/parquet/asar/s1`–`s5`, `docs/asar_rq3.json` (rebate weighted by counterparty win rate) |
+| 9 | `scripts/60_asar_markout.py`, `scripts/61_asar_repaired_rule.py` | `data/parquet/asar/s6`–`s7`, `docs/asar_rq3_repaired.json` (rebate adjusted for adverse selection) |
+| 10 | `scripts/62_rebate_tier_replay.py` | `data/parquet/asar/s8_*`, `docs/rebate_tier_replay.json` (daily-pool rule against volume tiers) |
+| 11 | `scripts/63_corrective_trade_fees.py` | `docs/corrective_trade_fees.json` (fees on corrective trades) |
 | — | `notebooks/fee_effects.ipynb` | all tables + charts |
 
-Logic lives in `src/intellifi/{negrisk,correction,fee_calibration,incidence,fee_figures}.py`. RQ1
+Logic lives in `src/intellifi/{negrisk,correction,fee_calibration,incidence,rebate,asar,fee_figures}.py`. RQ1
 also depends on the price series (`scripts/38`, `docs/PRICE_SERIES_RQ1.md` / `PRICE_SERIES_V1.md`).
 Heavy scans are memory-safe (file-backed DuckDB + spill); launch inside
 `systemd-run --user --scope -p MemoryMax=NG`.
@@ -159,14 +163,16 @@ their taker volume, ~$4.4B each, deduped), so the fee's *return* side flows back
 components, from `src/intellifi/rebate.py` (`scripts/50_maker_rebate.py`) and the validated markout
 producer run with a corrector filter (`scripts/40_maker_markout.py --makers`):
 
-- **Rebate** (modeled, DATA_DICTIONARY §10.3; `rebate = ρ·Σ fee_equivalent` — the pool denominator
-  cancels): **$13.0M**, ~27% of their $48.3M taker fees (the 20–25%-of-fees design; ≤ the whole pool by
-  construction, so it cannot alone offset the fee).
+- **Rebate** (modeled, DATA_DICTIONARY §10.3; a market's daily pool is `ρ` × the taker fees it collects,
+  split by the fees each maker's fills generate): **$9.8M**, ~20% of their $48.3M taker fees, when the
+  rule is applied to the fees actually charged (`scripts/62`, `rq2_correctors.whole_sample`). The
+  published-rate model of `scripts/50` gives $13.0M because it assumes one fee rate per category; sports
+  was charged 3% until 9 Jul 2026 and 5% afterwards, so that model overstates fees by ~23%.
 - **Markout / spread capture** (gross, outcome-independent next-trade price): **+$19.6M @60s →
   +$48.4M @900s → +$129M @1h**; under 45% of fills are adverse at every horizon.
 
-Net-net: taker fees **−$48.3M** vs liquidity-provision income (**rebate +$13.0M + markout +$20–48M**)
-→ LP income **covers ~⅔ of the fee bill at 1-min horizons and all of it at ≥15-min**. So the −$7.5M
+Net-net: taker fees **−$48.3M** vs liquidity-provision income (**rebate +$9.8M + markout +$20–48M**)
+→ LP income **covers ~60% of the fee bill at 1-min horizons and all of it at ≥15-min**. So the −$7.5M
 negRisk correction loss is a **loss-leader inside profitable, rebate-subsidized maker-side liquidity
 provision**: the fee does **not** net-tax the correctors, which is why they persist and why price
 quality is preserved (RQ1). *Honest limits:* markout is gross of inventory/holding costs; the rebate is
@@ -208,6 +214,38 @@ So the V1/V2 correction-dynamics differences are **composition/regime, not the f
 the calibration null (RQ1) and the rejected band-widening. The fee's *measured* consequences are the
 directly-observed incidence and subsidy capture, not DiD'd behavioral outcomes.
 
+## Rebate allocation rules and fees on corrective trades
+
+Three ways of directing the fee's proceeds to the traders who sustain price accuracy are replayed on the
+recorded v2 fills and fees. A replay applies a rule to the trading that occurred; it is exact about who
+would have been paid and says nothing about how trading would respond.
+
+- **Rebate weighted by counterparty win rate** (`scripts/58`, `scripts/59`, module `asar.py`). Each maker's
+  share of the pool is weighted by `(alpha + beta·CPWinRate)·volume`, where CPWinRate is the share of the
+  maker's volume on which the counterparty ended on the winning side. The rule moves 23.7% of the pool
+  relative to a split by volume, but CPWinRate follows the price level of a maker's fills (rank correlation
+  0.97 with the price-implied win rate), so the reallocation is by price, not by informed flow; the
+  correctors' share goes from 33.1% to 33.5%. Under the fee actually charged (`rate·p·(1−p)`), a
+  self-matched pair above a price of 0.86–0.91 pays less fee than the score returns.
+- **Rebate adjusted for adverse selection** (`scripts/60`, `scripts/61`). The score is the price move
+  against the maker over the five minutes after each fill, limited to ±1¢, minus the same quantity for
+  other makers' fills in the same price bin and fee class. It is nearly price-neutral (rank correlation
+  0.21 with price level) and repeatable (0.74 between even and odd days for makers with ≥1,000 fills per
+  side). A multiplier of ±25% is the largest at which raising one's own score with self-matched fills
+  costs more than it returns (≥1.37×); at that scale the rule moves 5.0% of the pool and the correctors'
+  share goes from 33.1% to 33.7%.
+- **Volume tiers** (`scripts/62`, `rebate.replay_tiers`). The rule the platform published after the sample
+  pays each maker 0/3/7/10/15% of the fees its own fills generate, by trailing 30-day weighted maker
+  volume. Over the 96 days with a full trailing window, against the daily-pool rule on the same fills: the
+  rebate falls from 20.2% to 5.3% of fees and makers paid from 319,131 to 1,434; the 100 largest makers by
+  volume receive 71.4% instead of 34.1%; the pool rule returns 20.0–20.6% of generated fees to every size
+  class. The tier schedule was read from the platform documentation once, on 2026-12-10.
+- **Fees on corrective trades** (`scripts/63`, `correction.corrective_trade_fees`). Corrective trades made
+  during a mispricing episode total $42.6M; they earn 2.48% before fees and pay 2.02% in fees. Exempting
+  them would cost $0.86M, 0.56% of platform fees, with 72% going to wallets that closed an episode. The run
+  reconciles exactly with the `scripts/47` outputs before reporting. The gap is measured on last trade
+  prices, so a small trade in a thin outcome can move it.
+
 ## Caveats
 
 - RQ2 measures the **taker/aggressor** correction channel; maker-side (liquidity-provider) repricing and
@@ -246,7 +284,7 @@ Sources (all tracked code / committed JSON / R2-deposited `data/export`):
 | `rq1_lorenz`, `rq1_profit_concentration` | `fig_rq1_lorenz`, `fig_rq1_profit_concentration` | `data/export/rq2_{v1,v2}_wallets.parquet` (scripts/47); Gini from the platform JSONs |
 | `rq1_skill` | `fig_rq1_skill` | `docs/skill_signflip.json` (scripts/31), `docs/skill_signflip_v2.json` (scripts/53) |
 | `rq3_incidence_*` | `fig_incidence_*` | `data/export/incidence_by_{price,size}.csv` (scripts/49) |
-| `rq3_lp_economics` | `fig_rq2_lp_economics` | `data/export/rq2_v2_rebate_summary.json`, `corrector_markout.json` (scripts/50) |
+| `rq3_lp_economics` | `fig_rq2_lp_economics` | `data/export/rq2_v2_rebate_summary.json`, `corrector_markout.json` (scripts/50); rebate from `docs/rebate_tier_replay.json` (scripts/62) |
 | `rq2_reliability`, `rq2_brier` | `fig_reliability`, `fig_brier_decomp` | `data/export/calibration_*.csv` (scripts/48) |
 | `rq2_speed_by_volume`, `rq2_unconverged_rate`, `rq2_concentration_count_vs_dollar`, `rq2_density_by_category` | episode-dynamics figs | `data/export/episode_dynamics_{v1,v2}.json` (scripts/51) |
 | `rq2_fingerprint_*`, `rq2_prepost_economics` | `fig_rq2_*` | `data/export/rq2_{v1,v2}_{wallets,events}.parquet` (scripts/47) + `correction.analyze` |

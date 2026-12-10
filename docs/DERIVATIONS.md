@@ -268,6 +268,53 @@ participation and any cross-sample comparisons are underpowered.
 - **Producer**: `scripts/12_fetch_v2_conditions.py`, `scripts/13_merge_verify_ctf_v2.py`,
   `scripts/14_fetch_clob_markets.py`, `scripts/16_derive_events.py`.
 
+## 13. Maker rebate weighted by a per-maker score
+
+- **Inputs**: v2 tape maker fills (`is_taker_order = FALSE`, the two exchanges, deduplicated by
+  `(tx_hash, evt_index)`), the resolution registry for outcomes, and the fees recorded on taker orders.
+- **Rule**: two scores are computed per maker. (a) **CPWinRate**: the USDC-weighted share of the maker's
+  resolved volume on which the counterparty held the winning side; the pool is re-split by
+  `(alpha + beta·CPWinRate)·volume`. (b) **Benchmarked adverse move**: for each fill, the price move
+  against the maker between the fill and the volume-weighted price over minutes 2–6 after it, limited to
+  ±1¢ and weighted by the fill's fee, minus the leave-one-out mean of the same quantity over other makers'
+  fills in the same price bin and fee class; the maker's rebate is multiplied by
+  `1 + beta·clamp(score/cap, −1, 1)·n/(n+k)` and the pool is rescaled.
+- **Why**: a score that rewards absorbing informed flow must not reward the price level. CPWinRate does:
+  a counterparty buying at price `p` wins with probability about `p` whether informed or not. Subtracting
+  the same-price benchmark removes the level; the shrinkage `n/(n+k)` keeps thinly observed makers near 1;
+  the limit on `beta` is the largest value at which a self-matched fill costs more in fees than the score
+  returns.
+- **Producer**: `scripts/58_asar_extract.py`, `scripts/59_asar_model.py` → `asar_rq3.json`;
+  `scripts/60_asar_markout.py`, `scripts/61_asar_repaired_rule.py` → `asar_rq3_repaired.json`.
+
+## 14. Maker rebate under the daily-pool rule and under volume tiers
+
+- **Inputs**: v2 tape, both row types; token → market map from the condition registry.
+- **Rule**: fees charged on taker orders are summed per market and day and attributed to that market-day's
+  makers in proportion to weighted volume `p·(1−p)·shares`, giving the fees each maker's fills generate.
+  **Pool rule**: rebate = `ρ` × those fees, with `ρ` set by category. **Tier rule**: rebate = tier rate ×
+  those fees, the rate set by the maker's weighted volume in fee-charging markets over the previous 30
+  days (the day itself excluded). Both are summed per maker over the days with a full 30-day history.
+- **Why**: both rules pay out of the same fees, so applying them to the same attributed fees isolates the
+  allocation rule. Fees are taken from `fee_raw`, not from a rate table, because published rates changed
+  during the sample.
+- **Producer**: `scripts/62_rebate_tier_replay.py` (`rebate.replay_tiers`) → `rebate_tier_replay.json`.
+
+## 15. Fees on corrective trades
+
+- **Inputs**: taker trades in negRisk families (`negrisk_v2/fills.parquet`) with the fee recorded on each
+  taker order and the resolved outcome of each token.
+- **Rule**: the episode pass of `intellifi.correction` (`FEE_EFFECTS.md`, RQ2 price correction) is repeated
+  with money attached. An episode opens when a family's YES price sum `S` is more than 5¢ from 1 and
+  closes when it is back within 2¢. A trade is corrective if it reduces `|S−1|`; its profit before
+  fees is its cash flow plus the resolution value of the shares it moved. Volume, fee and profit are summed
+  for corrective trades made while an episode is open, and for three wider or narrower definitions.
+- **Why**: a maker rebate cannot reward correcting, which is done by taking liquidity; the fee on the
+  corrective trade is the quantity an exemption would forgo. Counts and sums are reconciled with the
+  outputs of `scripts/47` before any figure is reported.
+- **Producer**: `scripts/63_corrective_trade_fees.py` (`correction.corrective_trade_fees`) →
+  `corrective_trade_fees.json`.
+
 ---
 
 ## Lineage at a glance
@@ -291,6 +338,10 @@ participation and any cross-sample comparisons are underpowered.
 | `entity_concentration.json` | USDC funding graph | §10 | `scripts/34` |
 | `winning_graph.json` | co-trading graph | §10 | `scripts/35` |
 | `convergence/` | prices_history + closed_time | §11 | `scripts/06` |
+| `asar_rq3.json` | v2 tape (v2_a/v2_b) | §13 | `scripts/58`, `scripts/59` |
+| `asar_rq3_repaired.json` | v2 tape (v2_a/v2_b) | §13 | `scripts/60`, `scripts/61` |
+| `rebate_tier_replay.json` | v2 tape (v2_a/v2_b) | §14 | `scripts/62` |
+| `corrective_trade_fees.json` | negRisk fills (v2) | §15 | `scripts/63` |
 
 For the exact column schema of any output, read its producer script or `DESCRIBE` the parquet
 (`DATA_DICTIONARY.md §9`).

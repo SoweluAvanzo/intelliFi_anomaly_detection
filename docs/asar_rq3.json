@@ -1,0 +1,804 @@
+{
+ "scope": "v2 tape, exchanges v2_a/v2_b, OrderFilled, deduped by (tx_hash, evt_index); price in (0,1), shares > 0; outcomes from the on-chain CTF registry",
+ "reconciliation": {
+  "raw_rows": 713015426,
+  "dedup_rows": 697409047,
+  "duplicate_rows_removed": 15606379,
+  "duplicate_pct": 2.1887856041981344,
+  "rows_failing_price_filter": 0,
+  "maker_rows": 440450811,
+  "taker_order_records": 256958236,
+  "taker_order_records_pct_of_rows": 36.84469496134884,
+  "scored_maker_rows": 426807969,
+  "scored_maker_rows_committed": 426807969,
+  "scored_taker_records": 246231112,
+  "scored_taker_records_committed": 246231112,
+  "taker_gross_pnl": 20034244.22859703,
+  "taker_gross_pnl_committed": 20034244.228567496,
+  "taker_fees_scored": 149530529.88176,
+  "taker_fees_committed": 149530529.88174894,
+  "taker_fees_all": 153035726.32694,
+  "maker_row_usdc": 13939239209.447006,
+  "taker_notional_usdc": 13682964386.011267,
+  "self_match_maker_rows": 0,
+  "self_match_maker_usdc": 0.0,
+  "modeled_fee_equiv_maker_rows": 189066872.84432817,
+  "modeled_fee_equiv_over_actual_fees": 1.2354427125102312,
+  "tape_start": "2026-04-28T11:00:06+00:00",
+  "tape_end": "2026-08-31T17:32:07+00:00",
+  "span_days": 125.27223379629629,
+  "side_values": [
+   "BUY",
+   "SELL"
+  ]
+ },
+ "label_based_outcome_map": {
+  "note": "reading outcomes from the CLOB label marks a token as a winner only when the label is 'yes'/'no'; any other label (up/down, over/under, team names) would be a loser on BOTH tokens, and negRisk tokens are absent from the CLOB token map",
+  "maker_row_usdc_pct_by_clob_label": {
+   "none": 0.0,
+   "other": 54.34,
+   "unmapped": 3.75,
+   "yesno": 41.9
+  }
+ },
+ "scored_share_of_maker_volume_pct": 96.04697641741747,
+ "hourly_moves": {
+  "n_token_hours": 20048533,
+  "n_tokens": 2509356,
+  "n_returns": 17539177,
+  "median_abs_rel": 0.015872710813414015,
+  "q25_abs_rel": 2.0000027189936986e-09,
+  "q75_abs_rel": 0.12320796368028653,
+  "share_zero_move": 0.24135613660777813,
+  "median_abs_price_change": 0.005
+ },
+ "error_liquidity_fit": {
+  "small_sample": {
+   "slope": -0.0065,
+   "intercept": 0.202,
+   "r": -0.03,
+   "n": 28933,
+   "source": "small-sample estimate (RQ1 sample x Gamma volume_clob), carried over"
+  },
+  "re_estimated": {
+   "slope": 0.04513195403795897,
+   "intercept": 0.05944045245222289,
+   "r": 0.2012570372330648,
+   "r2": 0.040504395035831225,
+   "n": 281209,
+   "source": "this repo: |p_1d - outcome| (price_series_rq1, fee era) on log10 tape taker USDC volume"
+  }
+ },
+ "pools": {
+  "nominal_corrected": 273659287.72022533,
+  "nominal_all_rows": 552444071.9091655,
+  "actual_taker_fees": 153035726.32694,
+  "blended_rebate_share_rho": 0.202804003657678,
+  "rebate_pool_actual_fees_x_rho": 31036258.00176415,
+  "actual_fee_rate_on_taker_notional_pct": 1.1184398497988899,
+  "nominal_pool_over_rebate_pool": 8.817406006377126,
+  "note": "category fee map reproduces crypto fees exactly but overstates the other categories (see modeled_fee_equiv_over_actual_fees), so the pool is anchored on fees charged"
+ },
+ "flow_win_rate": {
+  "aggressor_win_rate_weighted_by_aggressor_cash": 0.5826159921238038,
+  "aggressor_win_rate_weighted_by_maker_cash": 0.3366427851949982,
+  "note": "CPWinRate weights each fill by the maker's own cash leg; a maker who buys the complementary token in a mint match puts up (1-p) per share against an aggressor paying p, so the same flow scores differently by routing"
+ },
+ "corrected": {
+  "pool": 273659287.72022533,
+  "n_makers": 401351,
+  "n_scored": 369870,
+  "n_eligible": 317621,
+  "volume_usdc": 13939239209.444908,
+  "scored_usdc": 13388217796.262892,
+  "group_table": [
+   {
+    "group": "Low-CP (HFT/flow makers)",
+    "n_makers": 105873,
+    "cp_winrate": 0.096,
+    "volume_share": 48.979,
+    "old_share": 26.379,
+    "pro_share": 49.575,
+    "new_share": 5.264,
+    "new_vw_share": 26.297,
+    "actual_share": 32.521
+   },
+   {
+    "group": "Mid-CP",
+    "n_makers": 105874,
+    "cp_winrate": 0.516,
+    "volume_share": 46.084,
+    "old_share": 26.379,
+    "pro_share": 46.645,
+    "new_share": 28.448,
+    "new_vw_share": 64.625,
+    "actual_share": 63.564
+   },
+   {
+    "group": "High-CP (core MM)",
+    "n_makers": 105874,
+    "cp_winrate": 0.876,
+    "volume_share": 3.733,
+    "old_share": 26.379,
+    "pro_share": 3.778,
+    "new_share": 48.258,
+    "new_vw_share": 9.075,
+    "actual_share": 3.909
+   }
+  ],
+  "moved_to_high_cp_pure": 59873192.176762596,
+  "moved_to_high_cp_vw": -47355775.697181076,
+  "moved_to_high_cp_vw_vs_prorata": 14494814.002575953,
+  "net_transfer_vs_prorata_pct_of_pool": 23.653874433035313,
+  "stage3": {
+   "p50": 210.51864999999998,
+   "p95": 29881.87255969999,
+   "n_mid": 166441,
+   "n_exit": 59131,
+   "uplift_pct_vs_prorata": 46.12174472587119,
+   "uplift_pct_vs_equal": -86.36474860139415,
+   "breakeven_cp": 0.3395421638040288,
+   "avg_old_equal": 681.8452868442471,
+   "avg_old_pro": 73.37189205656371,
+   "avg_asar": 121.73970012041858,
+   "rebate_x_pro": 1.6239292932125693,
+   "split": [
+    {
+     "cp_tercile": "low CP",
+     "n_makers": 19710,
+     "mean_cp": 0.245,
+     "rebate_ratio_vs_prorata": 0.723
+    },
+    {
+     "cp_tercile": "mid CP",
+     "n_makers": 19710,
+     "mean_cp": 0.565,
+     "rebate_ratio_vs_prorata": 1.665
+    },
+    {
+     "cp_tercile": "high CP",
+     "n_makers": 19711,
+     "mean_cp": 0.843,
+     "rebate_ratio_vs_prorata": 2.484
+    }
+   ]
+  },
+  "stage3_exit_last60d": {
+   "p50": 210.51864999999998,
+   "p95": 29881.87255969999,
+   "n_mid": 166441,
+   "n_exit": 61029,
+   "uplift_pct_vs_prorata": 46.12174472587119,
+   "uplift_pct_vs_equal": -86.36474860139415,
+   "breakeven_cp": 0.3395421638040288,
+   "avg_old_equal": 681.8452868442471,
+   "avg_old_pro": 74.33651064234742,
+   "avg_asar": 123.55801933314564,
+   "rebate_x_pro": 1.615306157619675,
+   "split": [
+    {
+     "cp_tercile": "low CP",
+     "n_makers": 20343,
+     "mean_cp": 0.238,
+     "rebate_ratio_vs_prorata": 0.702
+    },
+    {
+     "cp_tercile": "mid CP",
+     "n_makers": 20343,
+     "mean_cp": 0.563,
+     "rebate_ratio_vs_prorata": 1.659
+    },
+    {
+     "cp_tercile": "high CP",
+     "n_makers": 20343,
+     "mean_cp": 0.844,
+     "rebate_ratio_vs_prorata": 2.485
+    }
+   ]
+  },
+  "stage4": {
+   "W": 4676038382.925379,
+   "N_all": 401351,
+   "n_scored": 369870,
+   "rebate_cap": 1479.7593085150206,
+   "sig_h": 0.015872710813414015,
+   "max_profit_no_defense": 1205114.4057415328,
+   "max_profit_lock_only": 703175.2176258108,
+   "max_profit_cap_only": 252.14097229421566,
+   "max_profit_cap_lock": -132.686872458327,
+   "argmax_v_cap_lock": 24244.62017082331,
+   "be_no_defense": 18587.918911465636,
+   "be_cap_lock": 24244.62017082331,
+   "profit_cap_lock_at_1m": -35074.79679174324,
+   "profit_no_defense_at_1m": 37829.38881362465,
+   "marginal_rebate_per_usdc": 0.058523747093158204,
+   "marginal_cost_fee_only": 0.02,
+   "marginal_cost_with_lock": 0.03587271081341402,
+   "outside_option_pool_over_n": 681.8452868442469,
+   "wash_volume_to_reach_cap": 25284.903711190906,
+   "profit_at_cap_with_lock_before_constant": 572.7212697384504,
+   "profit_at_cap_fee_only_before_constant": 974.0612342912025
+  }
+ },
+ "all_rows": {
+  "pool": 552444071.9091655,
+  "n_makers": 1179841,
+  "n_scored": 1082253,
+  "n_eligible": 945784,
+  "volume_usdc": 27622203595.448547,
+  "scored_usdc": 26197976869.8723,
+  "group_table": [
+   {
+    "group": "Low-CP (HFT/flow makers)",
+    "n_makers": 315261,
+    "cp_winrate": 0.204,
+    "volume_share": 9.192,
+    "old_share": 26.721,
+    "pro_share": 9.312,
+    "new_share": 11.982,
+    "new_vw_share": 4.626
+   },
+   {
+    "group": "Mid-CP",
+    "n_makers": 315261,
+    "cp_winrate": 0.483,
+    "volume_share": 32.91,
+    "old_share": 26.721,
+    "pro_share": 33.343,
+    "new_share": 28.369,
+    "new_vw_share": 26.316
+   },
+   {
+    "group": "High-CP (core MM)",
+    "n_makers": 315262,
+    "cp_winrate": 0.838,
+    "volume_share": 56.598,
+    "old_share": 26.721,
+    "pro_share": 57.342,
+    "new_share": 49.268,
+    "new_vw_share": 69.056
+   }
+  ],
+  "moved_to_high_cp_pure": 124558461.31651616,
+  "moved_to_high_cp_vw": 233879983.00235438,
+  "moved_to_high_cp_vw_vs_prorata": 64714886.39207936,
+  "net_transfer_vs_prorata_pct_of_pool": 12.389643091934902,
+  "stage3": {
+   "p50": 158.59896,
+   "p95": 23256.58187259999,
+   "n_mid": 487014,
+   "n_exit": 168048,
+   "uplift_pct_vs_prorata": -16.484640517873082,
+   "uplift_pct_vs_equal": -90.00880255329898,
+   "breakeven_cp": 0.6219365319339455,
+   "avg_old_equal": 468.23603511758404,
+   "avg_old_pro": 72.57888515273926,
+   "avg_asar": 60.679438647555784,
+   "rebate_x_pro": 0.8208100215997507,
+   "split": [
+    {
+     "cp_tercile": "low CP",
+     "n_makers": 56016,
+     "mean_cp": 0.311,
+     "rebate_ratio_vs_prorata": 0.5
+    },
+    {
+     "cp_tercile": "mid CP",
+     "n_makers": 56016,
+     "mean_cp": 0.497,
+     "rebate_ratio_vs_prorata": 0.798
+    },
+    {
+     "cp_tercile": "high CP",
+     "n_makers": 56016,
+     "mean_cp": 0.724,
+     "rebate_ratio_vs_prorata": 1.164
+    }
+   ]
+  },
+  "stage3_exit_last60d": null,
+  "stage4": {
+   "W": 16956340921.136974,
+   "N_all": 1179841,
+   "n_scored": 1082253,
+   "rebate_cap": 1020.9148358270487,
+   "sig_h": 0.015872710813414015,
+   "max_profit_no_defense": 395440.5363141715,
+   "max_profit_lock_only": -471.5283654174089,
+   "max_profit_cap_only": -79.77673132421114,
+   "max_profit_cap_lock": -471.5283654174089,
+   "argmax_v_cap_lock": 1000.0,
+   "be_no_defense": 41246.26382901348,
+   "be_cap_lock": 1000.0,
+   "profit_cap_lock_at_1m": -35320.03201270455,
+   "profit_no_defense_at_1m": 12110.225085549948,
+   "marginal_rebate_per_usdc": 0.032580382435016673,
+   "marginal_cost_fee_only": 0.02,
+   "marginal_cost_with_lock": 0.03587271081341402,
+   "outside_option_pool_over_n": 468.23603511758404,
+   "wash_volume_to_reach_cap": 31335.320403745474,
+   "profit_at_cap_with_lock_before_constant": -103.16805126218458,
+   "profit_at_cap_fee_only_before_constant": 394.2084277521391
+  }
+ },
+ "all_rows_reading": {
+  "wallets_treated_as_makers": 1179841,
+  "wallets_with_a_maker_fill": 401351,
+  "wallets_never_made_pct": 65.98261969197544,
+  "all_rows_pool_share_to_wallets_that_never_made_pct": 6.024050599891779,
+  "all_rows_volume_from_taker_records_pct": 49.53610720709571,
+  "corr_cp_all_rows_vs_corrected": -0.7183559161318316,
+  "corr_cp_all_rows_vs_corrected_volw": -0.9245872026832963,
+  "corr_rebate_share_all_rows_vs_corrected": 0.7535076312693775
+ },
+ "what_cp_measures": {
+  "n_makers": 90321,
+  "min_scored_usdc": 1000.0,
+  "volume_share_covered_pct": 98.29002913128568,
+  "corr_cp_exp_cp": 0.9081914006763417,
+  "corr_cp_exp_cp_volw": 0.9722803715994779,
+  "corr_cp_excess_cp": 0.39987269206071496,
+  "corr_cp_excess_cp_volw": 0.2692065790915943,
+  "corr_cp_loss_rate": 0.316620652693231,
+  "corr_cp_loss_rate_volw": 0.2256573076559316,
+  "r2_cp_on_exp_cp": 0.8248116202624555,
+  "r2_cp_on_exp_cp_volw": 0.9453291209976188,
+  "corr_asar_weight_vs_priceonly_weight": 0.99945177117343,
+  "volw_mean_cp": 0.3387300945246593,
+  "volw_mean_exp_cp": 0.33773989633562934,
+  "volw_mean_loss_rate": 0.0015164989024258296,
+  "by_cp_tercile": [
+   {
+    "group": "low CP",
+    "n_makers": 30107.0,
+    "volume_musd": 8576.8506,
+    "cp": 0.2247,
+    "cp_if_no_adverse_selection": 0.2311,
+    "excess_cp": -0.0064,
+    "counterparty_profit_per_100usd": -1.171,
+    "share_of_makers_losing_pct": 32.9259
+   },
+   {
+    "group": "mid CP",
+    "n_makers": 30107.0,
+    "volume_musd": 4392.1015,
+    "cp": 0.4915,
+    "cp_if_no_adverse_selection": 0.4864,
+    "excess_cp": 0.0052,
+    "counterparty_profit_per_100usd": 0.7207,
+    "share_of_makers_losing_pct": 56.0733
+   },
+   {
+    "group": "high CP",
+    "n_makers": 30107.0,
+    "volume_musd": 731.9301,
+    "cp": 0.7487,
+    "cp_if_no_adverse_selection": 0.6836,
+    "excess_cp": 0.0651,
+    "counterparty_profit_per_100usd": 12.568,
+    "share_of_makers_losing_pct": 77.6564
+   }
+  ]
+ },
+ "persistence_split_half": [
+  {
+   "min_scored_usdc_each_half": 1000,
+   "n_makers": 24377,
+   "pearson_cp": 0.7311953542388939,
+   "pearson_price_implied_cp": 0.8290051512246867,
+   "pearson_excess_cp": -0.007526341491460145,
+   "pearson_loss_rate": -0.01598731654254979,
+   "spearman_cp": 0.699413462291396,
+   "spearman_excess_cp": 0.07099173221147333,
+   "spearman_loss_rate": 0.08430662328394595
+  },
+  {
+   "min_scored_usdc_each_half": 10000,
+   "n_makers": 8867,
+   "pearson_cp": 0.769101334146903,
+   "pearson_price_implied_cp": 0.8408305171474565,
+   "pearson_excess_cp": 0.04232365179534147,
+   "pearson_loss_rate": 0.04670749808523624,
+   "spearman_cp": 0.7320064973164019,
+   "spearman_excess_cp": 0.10166124303769807,
+   "spearman_loss_rate": 0.08851560884213434
+  },
+  {
+   "min_scored_usdc_each_half": 100000,
+   "n_makers": 2617,
+   "pearson_cp": 0.8105655940953312,
+   "pearson_price_implied_cp": 0.879643436017782,
+   "pearson_excess_cp": 0.02139356474618277,
+   "pearson_loss_rate": 0.11963843482788604,
+   "spearman_cp": 0.7892803311512873,
+   "spearman_excess_cp": 0.1252357703949858,
+   "spearman_loss_rate": 0.11036431600234176
+  }
+ ],
+ "cp_by_price": [
+  {
+   "implied_prob_bin": "0.00-0.05",
+   "n": 27004227.0,
+   "usdc_share_pct": 28.7968,
+   "price_implied_cp": 0.0077,
+   "realised_cp": 0.0065,
+   "counterparty_profit_per_100usd": -0.472
+  },
+  {
+   "implied_prob_bin": "0.05-0.10",
+   "n": 17474201.0,
+   "usdc_share_pct": 5.9252,
+   "price_implied_cp": 0.0744,
+   "realised_cp": 0.074,
+   "counterparty_profit_per_100usd": -0.7983
+  },
+  {
+   "implied_prob_bin": "0.10-0.15",
+   "n": 11191583.0,
+   "usdc_share_pct": 3.4603,
+   "price_implied_cp": 0.1248,
+   "realised_cp": 0.1319,
+   "counterparty_profit_per_100usd": 4.214
+  },
+  {
+   "implied_prob_bin": "0.15-0.20",
+   "n": 15963377.0,
+   "usdc_share_pct": 4.4578,
+   "price_implied_cp": 0.1756,
+   "realised_cp": 0.1838,
+   "counterparty_profit_per_100usd": 2.7898
+  },
+  {
+   "implied_prob_bin": "0.20-0.25",
+   "n": 11757600.0,
+   "usdc_share_pct": 3.0607,
+   "price_implied_cp": 0.2255,
+   "realised_cp": 0.2157,
+   "counterparty_profit_per_100usd": -1.4185
+  },
+  {
+   "implied_prob_bin": "0.25-0.30",
+   "n": 16363963.0,
+   "usdc_share_pct": 3.91,
+   "price_implied_cp": 0.2714,
+   "realised_cp": 0.2641,
+   "counterparty_profit_per_100usd": -0.9818
+  },
+  {
+   "implied_prob_bin": "0.30-0.35",
+   "n": 17385891.0,
+   "usdc_share_pct": 4.1457,
+   "price_implied_cp": 0.3219,
+   "realised_cp": 0.3194,
+   "counterparty_profit_per_100usd": -0.4807
+  },
+  {
+   "implied_prob_bin": "0.35-0.40",
+   "n": 17963862.0,
+   "usdc_share_pct": 4.2007,
+   "price_implied_cp": 0.371,
+   "realised_cp": 0.3768,
+   "counterparty_profit_per_100usd": 0.8096
+  },
+  {
+   "implied_prob_bin": "0.40-0.45",
+   "n": 21729464.0,
+   "usdc_share_pct": 5.3091,
+   "price_implied_cp": 0.4215,
+   "realised_cp": 0.4113,
+   "counterparty_profit_per_100usd": -1.7821
+  },
+  {
+   "implied_prob_bin": "0.45-0.50",
+   "n": 24837320.0,
+   "usdc_share_pct": 5.8534,
+   "price_implied_cp": 0.4717,
+   "realised_cp": 0.4852,
+   "counterparty_profit_per_100usd": 2.5981
+  },
+  {
+   "implied_prob_bin": "0.50-0.55",
+   "n": 36679690.0,
+   "usdc_share_pct": 6.5541,
+   "price_implied_cp": 0.519,
+   "realised_cp": 0.5104,
+   "counterparty_profit_per_100usd": -1.8249
+  },
+  {
+   "implied_prob_bin": "0.55-0.60",
+   "n": 24523933.0,
+   "usdc_share_pct": 4.4025,
+   "price_implied_cp": 0.5705,
+   "realised_cp": 0.5933,
+   "counterparty_profit_per_100usd": 5.1545
+  },
+  {
+   "implied_prob_bin": "0.60-0.65",
+   "n": 22711929.0,
+   "usdc_share_pct": 3.5699,
+   "price_implied_cp": 0.6197,
+   "realised_cp": 0.6304,
+   "counterparty_profit_per_100usd": 2.4335
+  },
+  {
+   "implied_prob_bin": "0.65-0.70",
+   "n": 20041037.0,
+   "usdc_share_pct": 2.5615,
+   "price_implied_cp": 0.6702,
+   "realised_cp": 0.6629,
+   "counterparty_profit_per_100usd": -2.5494
+  },
+  {
+   "implied_prob_bin": "0.70-0.75",
+   "n": 18179834.0,
+   "usdc_share_pct": 1.9473,
+   "price_implied_cp": 0.7201,
+   "realised_cp": 0.7355,
+   "counterparty_profit_per_100usd": 4.4312
+  },
+  {
+   "implied_prob_bin": "0.75-0.80",
+   "n": 17832479.0,
+   "usdc_share_pct": 1.704,
+   "price_implied_cp": 0.7696,
+   "realised_cp": 0.7884,
+   "counterparty_profit_per_100usd": 4.4454
+  },
+  {
+   "implied_prob_bin": "0.80-0.85",
+   "n": 17565094.0,
+   "usdc_share_pct": 1.5762,
+   "price_implied_cp": 0.8203,
+   "realised_cp": 0.8113,
+   "counterparty_profit_per_100usd": -6.5666
+  },
+  {
+   "implied_prob_bin": "0.85-0.90",
+   "n": 16072507.0,
+   "usdc_share_pct": 1.3617,
+   "price_implied_cp": 0.8716,
+   "realised_cp": 0.8572,
+   "counterparty_profit_per_100usd": -8.2283
+  },
+  {
+   "implied_prob_bin": "0.90-0.95",
+   "n": 19889258.0,
+   "usdc_share_pct": 1.561,
+   "price_implied_cp": 0.9224,
+   "realised_cp": 0.9259,
+   "counterparty_profit_per_100usd": -0.5387
+  },
+  {
+   "implied_prob_bin": "0.95-1.00",
+   "n": 51640720.0,
+   "usdc_share_pct": 5.6422,
+   "price_implied_cp": 0.9872,
+   "realised_cp": 0.9868,
+   "counterparty_profit_per_100usd": 0.1056
+  }
+ ],
+ "cp_by_price_corr_bins": 0.9996094349218441,
+ "rq2_correctors": {
+  "n_correctors": 31487,
+  "n_correctors_with_maker_fills": 20461,
+  "share_of_maker_volume_pct": 31.511845567423347,
+  "share_pro_rata_pct": 31.8948422087949,
+  "share_actual_rule_pct": 33.13979304244319,
+  "share_asar_cp_x_volume_pct": 33.513364902363485,
+  "share_asar_pure_cp_pct": 6.000711826852541,
+  "volw_cp_correctors": 0.356772432382961,
+  "volw_cp_others": 0.33147292624018637,
+  "share_all_rows_pct": 32.3157371581312
+ },
+ "concentration": {
+  "top10_share_asar_pct": 14.191817145113983,
+  "top100_share_asar_pct": 33.605263978114365,
+  "top1000_share_asar_pct": 65.05702769630479,
+  "top10_share_pro_rata_pct": 13.200163909397075,
+  "top100_share_pro_rata_pct": 34.90955163892811,
+  "top1000_share_pro_rata_pct": 68.92322856946808
+ },
+ "wash_trade_actual_fee_schedule": {
+  "rebate_pool": 31036258.00176415,
+  "W_cp_x_volume": 4676038382.925379,
+  "rebate_per_unit_cp_volume": 0.00663729752841497,
+  "cap_per_account_2x_mean": 167.82252143598643,
+  "breakeven_price_by_feeRate": {
+   "0.07": 0.9133933770830835,
+   "0.05": 0.8828104832317426,
+   "0.04": 0.8576826299943511,
+   "0.0": 0.0
+  },
+  "scored_maker_volume_pct_at_implied_prob_ge_0.90": 7.203224268039059,
+  "grid": [
+   {
+    "feeRate": 0.07,
+    "price_q": 0.5,
+    "rebate_per_usdc": 0.003318648764207485,
+    "fee_per_usdc": 0.035,
+    "net_per_usdc": -0.03168135123579252,
+    "wash_usdc_to_hit_cap": 50569.53397599566,
+    "net_per_account_at_cap": -1602.111167723862
+   },
+   {
+    "feeRate": 0.07,
+    "price_q": 0.8,
+    "rebate_per_usdc": 0.005309838022731977,
+    "fee_per_usdc": 0.013999999999999999,
+    "net_per_usdc": -0.008690161977268022,
+    "wash_usdc_to_hit_cap": 31605.958734997286,
+    "net_per_account_at_cap": -274.6609008539755
+   },
+   {
+    "feeRate": 0.07,
+    "price_q": 0.9,
+    "rebate_per_usdc": 0.0059735677755734734,
+    "fee_per_usdc": 0.006999999999999999,
+    "net_per_usdc": -0.0010264322244265258,
+    "wash_usdc_to_hit_cap": 28094.18554221981,
+    "net_per_account_at_cap": -28.83677735955223
+   },
+   {
+    "feeRate": 0.07,
+    "price_q": 0.95,
+    "rebate_per_usdc": 0.006305432651994221,
+    "fee_per_usdc": 0.0035000000000000035,
+    "net_per_usdc": 0.002805432651994218,
+    "wash_usdc_to_hit_cap": 26615.544197892454,
+    "net_per_account_at_cap": 74.66811674336275
+   },
+   {
+    "feeRate": 0.07,
+    "price_q": 0.99,
+    "rebate_per_usdc": 0.00657092455313082,
+    "fee_per_usdc": 0.0007000000000000006,
+    "net_per_usdc": 0.005870924553130819,
+    "wash_usdc_to_hit_cap": 25540.168674745284,
+    "net_per_account_at_cap": 149.94440336366472
+   },
+   {
+    "feeRate": 0.05,
+    "price_q": 0.5,
+    "rebate_per_usdc": 0.003318648764207485,
+    "fee_per_usdc": 0.025,
+    "net_per_usdc": -0.021681351235792515,
+    "wash_usdc_to_hit_cap": 50569.53397599566,
+    "net_per_account_at_cap": -1096.4158279639053
+   },
+   {
+    "feeRate": 0.05,
+    "price_q": 0.8,
+    "rebate_per_usdc": 0.005309838022731977,
+    "fee_per_usdc": 0.009999999999999998,
+    "net_per_usdc": -0.004690161977268022,
+    "wash_usdc_to_hit_cap": 31605.958734997286,
+    "net_per_account_at_cap": -148.23706591398636
+   },
+   {
+    "feeRate": 0.05,
+    "price_q": 0.9,
+    "rebate_per_usdc": 0.0059735677755734734,
+    "fee_per_usdc": 0.004999999999999999,
+    "net_per_usdc": 0.0009735677755734742,
+    "wash_usdc_to_hit_cap": 28094.18554221981,
+    "net_per_account_at_cap": 27.351593724887408
+   },
+   {
+    "feeRate": 0.05,
+    "price_q": 0.95,
+    "rebate_per_usdc": 0.006305432651994221,
+    "fee_per_usdc": 0.0025000000000000022,
+    "net_per_usdc": 0.003805432651994219,
+    "wash_usdc_to_hit_cap": 26615.544197892454,
+    "net_per_account_at_cap": 101.28366094125523
+   },
+   {
+    "feeRate": 0.05,
+    "price_q": 0.99,
+    "rebate_per_usdc": 0.00657092455313082,
+    "fee_per_usdc": 0.0005000000000000004,
+    "net_per_usdc": 0.00607092455313082,
+    "wash_usdc_to_hit_cap": 25540.168674745284,
+    "net_per_account_at_cap": 155.05243709861378
+   },
+   {
+    "feeRate": 0.04,
+    "price_q": 0.5,
+    "rebate_per_usdc": 0.003318648764207485,
+    "fee_per_usdc": 0.02,
+    "net_per_usdc": -0.016681351235792514,
+    "wash_usdc_to_hit_cap": 50569.53397599566,
+    "net_per_account_at_cap": -843.5681580839268
+   },
+   {
+    "feeRate": 0.04,
+    "price_q": 0.8,
+    "rebate_per_usdc": 0.005309838022731977,
+    "fee_per_usdc": 0.007999999999999998,
+    "net_per_usdc": -0.0026901619772680217,
+    "wash_usdc_to_hit_cap": 31605.958734997286,
+    "net_per_account_at_cap": -85.02514844399181
+   },
+   {
+    "feeRate": 0.04,
+    "price_q": 0.9,
+    "rebate_per_usdc": 0.0059735677755734734,
+    "fee_per_usdc": 0.003999999999999999,
+    "net_per_usdc": 0.0019735677755734742,
+    "wash_usdc_to_hit_cap": 28094.18554221981,
+    "net_per_account_at_cap": 55.44577926710721
+   },
+   {
+    "feeRate": 0.04,
+    "price_q": 0.95,
+    "rebate_per_usdc": 0.006305432651994221,
+    "fee_per_usdc": 0.0020000000000000018,
+    "net_per_usdc": 0.0043054326519942196,
+    "wash_usdc_to_hit_cap": 26615.544197892454,
+    "net_per_account_at_cap": 114.59143304020148
+   },
+   {
+    "feeRate": 0.04,
+    "price_q": 0.99,
+    "rebate_per_usdc": 0.00657092455313082,
+    "fee_per_usdc": 0.00040000000000000034,
+    "net_per_usdc": 0.00617092455313082,
+    "wash_usdc_to_hit_cap": 25540.168674745284,
+    "net_per_account_at_cap": 157.6064539660883
+   },
+   {
+    "feeRate": 0.0,
+    "price_q": 0.5,
+    "rebate_per_usdc": 0.003318648764207485,
+    "fee_per_usdc": 0.0,
+    "net_per_usdc": 0.003318648764207485,
+    "wash_usdc_to_hit_cap": 50569.53397599566,
+    "net_per_account_at_cap": 167.82252143598643
+   },
+   {
+    "feeRate": 0.0,
+    "price_q": 0.8,
+    "rebate_per_usdc": 0.005309838022731977,
+    "fee_per_usdc": 0.0,
+    "net_per_usdc": 0.005309838022731977,
+    "wash_usdc_to_hit_cap": 31605.958734997286,
+    "net_per_account_at_cap": 167.82252143598643
+   },
+   {
+    "feeRate": 0.0,
+    "price_q": 0.9,
+    "rebate_per_usdc": 0.0059735677755734734,
+    "fee_per_usdc": 0.0,
+    "net_per_usdc": 0.0059735677755734734,
+    "wash_usdc_to_hit_cap": 28094.18554221981,
+    "net_per_account_at_cap": 167.82252143598643
+   },
+   {
+    "feeRate": 0.0,
+    "price_q": 0.95,
+    "rebate_per_usdc": 0.006305432651994221,
+    "fee_per_usdc": 0.0,
+    "net_per_usdc": 0.006305432651994221,
+    "wash_usdc_to_hit_cap": 26615.544197892454,
+    "net_per_account_at_cap": 167.82252143598643
+   },
+   {
+    "feeRate": 0.0,
+    "price_q": 0.99,
+    "rebate_per_usdc": 0.00657092455313082,
+    "fee_per_usdc": 0.0,
+    "net_per_usdc": 0.00657092455313082,
+    "wash_usdc_to_hit_cap": 25540.168674745284,
+    "net_per_account_at_cap": 167.82252143598643
+   }
+  ],
+  "note": "rebate pool = rho x fees actually charged (the reference model assumes 100% of a flat 2% fee); the flat-fee cost and the time-lock inventory cost do not apply to a self-matched pair"
+ },
+ "exit_candidates_at_actual_pool": {
+  "n": 59131,
+  "avg_pro_rata_usdc": 8.321255934398167,
+  "avg_asar_usdc": 13.80674770248429,
+  "avg_difference_usdc": 5.485491768086123,
+  "window_days": 125.27223379629629
+ }
+}

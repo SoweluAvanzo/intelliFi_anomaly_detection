@@ -153,6 +153,158 @@ def attribute(con, out_prefix: str, high=HIGH, low=LOW, min_cand=MIN_CAND, stale
             "families_with_episode": int(ev.fid.nunique()) if len(ev) else 0}
 
 
+MONEY_RULES = ("any", "gap_low", "gap_high", "episode")
+
+
+def _run_money_loop(fid, tid, wid, ts, price, usdc, fee, pnl, ncand, nw, high, low, min_cand, stale):
+    """The pass of `_run_loop` with money attached to every scored trade.
+
+    The episode logic is identical to `_run_loop` (same order, same thresholds), so counts and magnitudes
+    reconcile with `attribute`. For each trade that narrows |S-1| it adds volume, fee and profit to resolution
+    under four definitions of a corrective trade: any narrowing trade; narrowing a gap above `low`; above
+    `high`; and narrowing while an episode is open (the definition `attribute` uses for episodes). Trades that
+    widen the gap are summed separately. Each total is [n, usdc, fee, pnl, magnitude]."""
+    tot = {c: [0, 0.0, 0.0, 0.0, 0.0] for c in MONEY_RULES}
+    anti = [0, 0.0, 0.0, 0.0, 0.0]
+    w_fee = {c: [0.0] * nw for c in ("gap_high", "episode")}
+    w_n = {c: [0] * nw for c in ("gap_high", "episode")}
+    ep_wins = [0] * nw
+    n_corr = n_anti = n_scored = n_ep = 0
+
+    def bump(T, u, fe, pn, mag):
+        T[0] += 1; T[1] += u; T[2] += fe; T[3] += pn; T[4] += mag
+
+    N = len(fid)
+    i = 0
+    while i < N:
+        f = fid[i]
+        j = i
+        while j < N and fid[j] == f:
+            j += 1
+        nc = ncand[int(f)]
+        if nc >= min_cand:
+            last, lts = {}, {}
+            in_ep = False
+            peak = 0.0
+            corr_ep = {}
+            for k in range(i, j):
+                t = int(tid[k]); now = int(ts[k]); w = int(wid[k]); p = float(price[k])
+                full_before = len(last) == nc
+                Sb = sum(last.values()) if (full_before and all(now - lts[x] <= stale for x in lts)) else None
+                last[t] = p; lts[t] = now
+                if len(last) < nc:
+                    continue
+                Sa = sum(last.values()) if all(now - lts[x] <= stale for x in lts) else None
+                if Sb is None or Sa is None:
+                    if Sa is not None and not in_ep and abs(Sa - 1) > high:
+                        in_ep = True; peak = abs(Sa - 1); corr_ep = {}
+                    continue
+                db = abs(Sb - 1); da = abs(Sa - 1); mag = db - da
+                n_scored += 1
+                if mag > 0:
+                    n_corr += 1
+                    u = float(usdc[k]); fe = float(fee[k]); pn = float(pnl[k])
+                    bump(tot["any"], u, fe, pn, mag)
+                    if db > low:
+                        bump(tot["gap_low"], u, fe, pn, mag)
+                    if db > high:
+                        bump(tot["gap_high"], u, fe, pn, mag); w_fee["gap_high"][w] += fe; w_n["gap_high"][w] += 1
+                elif mag < 0:
+                    n_anti += 1
+                    bump(anti, float(usdc[k]), float(fee[k]), float(pnl[k]), -mag)
+                if not in_ep and da > high:
+                    in_ep = True; peak = da; corr_ep = {}
+                if in_ep:
+                    if db > peak: peak = db
+                    if da > peak: peak = da
+                    if mag > 0:
+                        corr_ep[w] = corr_ep.get(w, 0) + mag
+                        bump(tot["episode"], float(usdc[k]), float(fee[k]), float(pnl[k]), mag)
+                        w_fee["episode"][w] += float(fee[k]); w_n["episode"][w] += 1
+                    if da < low:
+                        top = max(corr_ep, key=corr_ep.get) if corr_ep else -1
+                        if top >= 0:
+                            ep_wins[top] += 1
+                        n_ep += 1; in_ep = False
+        i = j
+    return {"tot": tot, "anti": anti, "w_fee": w_fee, "w_n": w_n, "ep_wins": ep_wins,
+            "n_corr": n_corr, "n_anti": n_anti, "n_scored": n_scored, "n_ep": n_ep}
+
+
+def corrective_trade_fees(con, platform_fees: float, rebate_pool: float, ref_prefix: str | None = None,
+                          high=HIGH, low=LOW, min_cand=MIN_CAND, stale=STALE) -> dict:
+    """Volume, fees charged and profit before fees of corrective taker trades, over table C.
+
+    Profit of a trade is its cash flow plus the resolution value of the shares it moved
+    (`-usdc + shares * yes_won` for a buy, the opposite for a sell), before fees. The fee is the one recorded
+    on the taker order. `platform_fees` and `rebate_pool` only scale the result into shares of the whole
+    platform. With `ref_prefix`, the run is reconciled against `<prefix>_{wallets,events}.parquet` written by
+    `attribute`; `reconciles` is False if any count or sum differs."""
+    import duckdb
+
+    ncand = dict(con.execute("SELECT fid, count(DISTINCT tid) FROM C GROUP BY fid").fetchall())
+    n_null = con.execute("SELECT count(*) FROM C WHERE yes_won IS NULL OR fee IS NULL").fetchone()[0]
+    a = con.execute("""SELECT fid, tid, wid, ts, price, usdc, coalesce(fee, 0) fee,
+           (CASE WHEN is_buy THEN -usdc ELSE usdc END)
+             + (CASE WHEN is_buy THEN shares ELSE -shares END) * coalesce(yes_won, 0) AS pnl
+         FROM C ORDER BY fid, block_number, evt_index""").fetchnumpy()
+    fid = np.asarray(a["fid"]).astype(np.int64); tid = np.asarray(a["tid"]); wid = np.asarray(a["wid"])
+    ts = np.asarray(a["ts"]).astype(np.int64); price = np.asarray(a["price"]).astype(np.float64)
+    usdc = np.asarray(a["usdc"]).astype(np.float64); fee = np.asarray(a["fee"]).astype(np.float64)
+    pnl = np.asarray(a["pnl"]).astype(np.float64)
+    del a
+    N = len(fid); nw = int(wid.max()) + 1 if N else 0
+    L = _run_money_loop(fid, tid, wid, ts, price, usdc, fee, pnl, ncand, nw, high, low, min_cand, stale)
+    tot, anti = L["tot"], L["anti"]
+
+    all_tot = {"n": int(N), "usdc": float(usdc.sum()), "fee": float(fee.sum()), "pnl": float(pnl.sum())}
+    ok, rec = None, None
+    if ref_prefix is not None:
+        ref = duckdb.connect()
+        rw = ref.execute(f"""SELECT sum(n_trades), sum(vol), sum(fee_paid), sum(pnl), sum(n_corr), sum(n_anti),
+                                    sum(ep_wins), sum(corr_mag), sum(anti_mag)
+                             FROM read_parquet('{ref_prefix}_wallets.parquet')""").fetchone()
+        n_ev = ref.execute(f"SELECT count(*) FROM read_parquet('{ref_prefix}_events.parquet')").fetchone()[0]
+        rec = {"trades": (N, int(rw[0])), "volume": (all_tot["usdc"], rw[1]), "fees": (all_tot["fee"], rw[2]),
+               "pnl": (all_tot["pnl"], rw[3]), "corrective_trades": (L["n_corr"], int(rw[4])),
+               "anti_corrective_trades": (L["n_anti"], int(rw[5])), "episode_wins": (sum(L["ep_wins"]), int(rw[6])),
+               "corrective_magnitude": (tot["any"][4], rw[7]), "anti_magnitude": (anti[4], rw[8]),
+               "episodes": (L["n_ep"], int(n_ev))}
+        ok = all(abs(x - y) <= 1e-6 * max(1.0, abs(y)) for x, y in rec.values())
+
+    is_closer = np.array(L["ep_wins"]) > 0
+
+    def reach(c):
+        fe = np.array(L["w_fee"][c]); nn = np.array(L["w_n"][c]); s_ = np.sort(fe)[::-1]; T = fe.sum()
+        return {"wallets_receiving": int((nn > 0).sum()), "fee_to_episode_closers": float(fe[is_closer].sum()),
+                "share_to_episode_closers_pct": float(100 * fe[is_closer].sum() / T) if T else None,
+                "top10_pct": float(100 * s_[:10].sum() / T) if T else None,
+                "top100_pct": float(100 * s_[:100].sum() / T) if T else None,
+                "top1000_pct": float(100 * s_[:1000].sum() / T) if T else None}
+
+    labels = {"any": "any trade that narrows the gap", "gap_low": f"narrows a gap above {100 * low:g} cents",
+              "gap_high": f"narrows a gap above {100 * high:g} cents",
+              "episode": "narrows the gap during an episode (RQ2 definition)"}
+    res = {"all_negrisk_taker_trades": all_tot,
+           "anti_corrective": dict(zip(("n", "usdc", "fee", "pnl", "magnitude"), anti)),
+           "scored_trades": L["n_scored"], "episodes": L["n_ep"], "n_episode_closers": int(is_closer.sum()),
+           "reconciles": ok, "rules": {}}
+    for c in MONEY_RULES:
+        nn, u, fe, pn, mg = tot[c]
+        res["rules"][c] = {"label": labels[c], "n": nn, "usdc": u, "fee": fe, "pnl_before_fees": pn, "magnitude": mg,
+                           "fee_pct_of_volume": 100 * fe / u if u else None,
+                           "edge_pct_of_volume": 100 * pn / u if u else None,
+                           "pct_of_platform_fees": 100 * fe / platform_fees, "pct_of_rebate_pool": 100 * fe / rebate_pool,
+                           "pct_of_negrisk_taker_fees": 100 * fe / all_tot["fee"] if all_tot["fee"] else None}
+        if c in L["w_fee"]:
+            res["rules"][c]["reach"] = reach(c)
+    res["inputs"] = {"platform_fees": float(platform_fees), "rebate_pool": float(rebate_pool), "high": high, "low": low,
+                     "min_cand": min_cand, "stale_s": stale, "rows_with_null_outcome_or_fee": int(n_null)}
+    if rec is not None:
+        res["reconciliation"] = {k: {"this_run": float(x), "reference": float(y)} for k, (x, y) in rec.items()}
+    return res
+
+
 def _gini(x):
     x = np.sort(np.asarray(x, float)); x = x[x >= 0]; n = len(x)
     if n == 0 or x.sum() == 0:
