@@ -27,7 +27,7 @@
    "fee_pct_of_volume": 1.4828303769045779,
    "edge_pct_of_volume": 0.16953760956562386,
    "pct_of_platform_fees": 2.982764816489443,
-   "pct_of_rebate_pool": 14.707622939851746,
+   "pct_of_rebate_pool": 14.58052490339547,
    "pct_of_negrisk_taker_fees": 18.809194796354326
   },
   "gap_low": {
@@ -40,7 +40,7 @@
    "fee_pct_of_volume": 1.8011787032285544,
    "edge_pct_of_volume": 3.5192303591533296,
    "pct_of_platform_fees": 1.0850999555757659,
-   "pct_of_rebate_pool": 5.350485868155515,
+   "pct_of_rebate_pool": 5.304248875902539,
    "pct_of_negrisk_taker_fees": 6.842596615431896
   },
   "gap_high": {
@@ -53,7 +53,7 @@
    "fee_pct_of_volume": 1.994528125955083,
    "edge_pct_of_volume": 2.7124410775032013,
    "pct_of_platform_fees": 0.4073959877368116,
-   "pct_of_rebate_pool": 2.0088162974557124,
+   "pct_of_rebate_pool": 1.9914568228450205,
    "pct_of_negrisk_taker_fees": 2.5690226900334596,
    "reach": {
     "wallets_receiving": 109937,
@@ -74,7 +74,7 @@
    "fee_pct_of_volume": 2.019759918857994,
    "edge_pct_of_volume": 2.4792228602704873,
    "pct_of_platform_fees": 0.5624059705841487,
-   "pct_of_rebate_pool": 2.7731502358970133,
+   "pct_of_rebate_pool": 2.7491856597569937,
    "pct_of_negrisk_taker_fees": 3.5465093985519767,
    "reach": {
     "wallets_receiving": 131437,
@@ -88,7 +88,7 @@
  },
  "inputs": {
   "platform_fees": 153035726.32694,
-  "rebate_pool": 31036258.00176416,
+  "rebate_pool": 31306800.21318043,
   "high": 0.05,
   "low": 0.02,
   "min_cand": 3,

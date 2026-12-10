@@ -73,6 +73,29 @@ def test_padding_breakeven():
     assert abs(cheap[3]["max_gap_over_real_volume"] - 5 * x[3]) < 1e-12
 
 
+def test_sports_is_the_only_class_with_its_fee_rate_and_share():
+    con = duckdb.connect()
+    tags = ["crypto", "sports", "finance", "politics", "tech", "mentions", "geopolitics", "world", "economics", "culture",
+            "weather", "other"]
+    con.execute("CREATE TABLE c AS SELECT [x] tags FROM (SELECT unnest(?) x)", [tags])
+    got = con.sql(f"SELECT tags[1], CAST({rebate._FEERATE} AS DOUBLE), CAST({rebate._RHO} AS DOUBLE) FROM c").fetchall()
+    assert [g[0] for g in got if (g[1], g[2]) == rebate.SPORTS_CLASS] == ["sports"]
+
+
+def test_pool_share_is_dated_for_sports_only():
+    import datetime as dt
+    d = rebate.SPORTS_SHARE_CHANGE_DAY
+    assert dt.date(1970, 1, 1) + dt.timedelta(days=d) == dt.date(2026, 7, 10)
+    con = duckdb.connect()
+    con.execute("CREATE TABLE x (name VARCHAR, feeRate DECIMAL(12,2), rho DECIMAL(12,2), day_idx INTEGER)")
+    con.execute("INSERT INTO x VALUES ('sports_before', 0.05, 0.20, ?), ('sports_on', 0.05, 0.20, ?), ('crypto', 0.07, 0.20, ?),"
+                " ('other_before', 0.05, 0.25, ?), ('finance', 0.04, 0.25, ?), ('free', 0.00, 0.00, ?), ('unknown', NULL, NULL, ?)",
+                [d - 1, d, d - 1, d - 1, d, d, d])
+    got = dict(con.sql(f"SELECT name, CAST({rebate.pool_share_sql('feeRate', 'rho', 'day_idx')} AS DOUBLE) FROM x").fetchall())
+    assert got == {"sports_before": 0.25, "sports_on": 0.15, "crypto": 0.20, "other_before": 0.25, "finance": 0.25,
+                   "free": 0.0, "unknown": None}
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     for fn in fns:

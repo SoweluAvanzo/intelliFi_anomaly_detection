@@ -284,6 +284,10 @@ participation and any cross-sample comparisons are underpowered.
   the same-price benchmark removes the level; the shrinkage `n/(n+k)` keeps thinly observed makers near 1;
   the limit on `beta` is the largest value at which a self-matched fill costs more in fees than the score
   returns.
+- **Pool used for dollar amounts**: `scripts/59` and `scripts/61` turn shares into dollars with one
+  whole-sample pool, the fees charged × the blended class share of the published-rate model (static shares,
+  20.3%, $31.0M). The market-by-market pool of §14 with the dated sports share is $31.3M; shares of the
+  pool do not depend on which is used.
 - **Producer**: `scripts/58_asar_extract.py`, `scripts/59_asar_model.py` → `asar_rq3.json`;
   `scripts/60_asar_markout.py`, `scripts/61_asar_repaired_rule.py` → `asar_rq3_repaired.json`.
 
@@ -292,7 +296,9 @@ participation and any cross-sample comparisons are underpowered.
 - **Inputs**: v2 tape, both row types; token → market map from the condition registry.
 - **Rule**: fees charged on taker orders are summed per market and day and attributed to that market-day's
   makers in proportion to weighted volume `p·(1−p)·shares`, giving the fees each maker's fills generate.
-  **Pool rule**: rebate = `ρ` × those fees, with `ρ` set by category. **Tier rule**: rebate = tier rate ×
+  **Pool rule**: rebate = `ρ` × those fees, with `ρ` set by category and the sports share dated (25% until
+  9 Jul 2026, 15% from 10 Jul 2026, as in the venue changelog; the venue help page lists 20%, and the same
+  figures are reported with that value, `pool_rule_with_static_sports_share`). **Tier rule**: rebate = tier rate ×
   those fees, the rate set by the maker's weighted volume in fee-charging markets over the previous 30
   days (the day itself excluded). Both are summed per maker over the days with a full 30-day history.
 - **Why**: both rules pay out of the same fees, so applying them to the same attributed fees isolates the
@@ -311,7 +317,8 @@ participation and any cross-sample comparisons are underpowered.
   for corrective trades made while an episode is open, and for three wider or narrower definitions.
 - **Why**: a maker rebate cannot reward correcting, which is done by taking liquidity; the fee on the
   corrective trade is the quantity an exemption would forgo. Counts and sums are reconciled with the
-  outputs of `scripts/47` before any figure is reported.
+  outputs of `scripts/47` before any figure is reported. The cost as a share of the rebate pool is taken
+  against the whole-sample pool of §14.
 - **Producer**: `scripts/63_corrective_trade_fees.py` (`correction.corrective_trade_fees`) →
   `corrective_trade_fees.json`.
 

@@ -36,6 +36,9 @@ def main() -> int:
     ap.add_argument("--json", default=str(REPO / "docs" / "corrective_trade_fees.json"))
     ap.add_argument("--totals", default=str(REPO / "docs" / "asar_rq3.json"),
                     help="JSON with pools.actual_taker_fees and pools.rebate_pool_actual_fees_x_rho")
+    ap.add_argument("--replay", default=str(REPO / "docs" / "rebate_tier_replay.json"),
+                    help="scripts/62 output; its whole-sample pool (fees charged x dated rebate shares, market by "
+                         "market) is used as the rebate pool when the file exists")
     ap.add_argument("--platform-fees", type=float, default=None, help="taker fees charged on the platform, USDC")
     ap.add_argument("--rebate-pool", type=float, default=None, help="maker rebate pool of the sample, USDC")
     ap.add_argument("--memory-limit", default="4GB")
@@ -43,6 +46,8 @@ def main() -> int:
     args = ap.parse_args()
 
     plat, pool = args.platform_fees, args.rebate_pool
+    if pool is None and args.replay and Path(args.replay).exists():
+        pool = json.loads(Path(args.replay).read_text())["totals_whole_sample_truncated_history"]["pool"]
     if plat is None or pool is None:
         pools = json.loads(Path(args.totals).read_text())["pools"]
         plat = pools["actual_taker_fees"] if plat is None else plat

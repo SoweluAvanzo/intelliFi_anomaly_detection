@@ -20,7 +20,7 @@
   ],
   "window_days": 30,
   "min_daily_payout": 1.0,
-  "source": "docs.polymarket.com/market-makers/maker-rebates, read 2026-12-10"
+  "source": "docs.polymarket.com/programs/maker-rebates, read 2026-12-10; change dated in the venue changelog, effective 2026-11-20 23:59 UTC"
  },
  "reconciliation": {
   "this_store": {
@@ -29,75 +29,82 @@
    "d0": 20571.0,
    "d1": 20696.0,
    "n": 440450811.0,
-   "usdc": 13939239209.432438,
-   "shares": 30984087929.86072,
-   "fee_equiv": 189066872.84445506,
-   "rebate_model": 38343518.771873504,
-   "wv_all": 3675364679.681611,
-   "wv_feeact": 3658257046.9014955,
-   "fee_gen": 152882552.6935085,
-   "pool_known": 30297749.774314113,
-   "fee_norho": 2832079.455819977
+   "usdc": 13939239209.440395,
+   "shares": 30984087929.86588,
+   "fee_equiv": 189066872.84443572,
+   "rebate_model": 38343518.77187269,
+   "wv_all": 3675364679.682443,
+   "wv_feeact": 3658257046.9023705,
+   "fee_gen": 152882552.69350725,
+   "pool_known": 30726856.039374404,
+   "fee_norho": 2832079.4558200035
   },
   "s6_makerday": {
    "makers": 401351.0,
    "n": 440450811.0,
-   "usdc": 13939239209.410156,
-   "shares": 30984087929.856667,
-   "fee_equiv": 189066872.84447983,
-   "rebate_model": 38343518.77186764
+   "usdc": 13939239209.42929,
+   "shares": 30984087929.866596,
+   "fee_equiv": 189066872.8445569,
+   "rebate_model": 38343518.77187371
   },
   "matches_s6": true,
   "fees": {
-   "taker_fees_charged": 153035726.32693994,
-   "attributed_to_makers": 152882552.6935085,
-   "charged_in_market_days_with_makers": 152882552.69351006,
-   "attributed_share_pct": 99.89990988567978,
-   "maker_over_taker_weighted_volume": 0.9996009283655934,
+   "taker_fees_charged": 153035726.3269399,
+   "attributed_to_makers": 152882552.69350725,
+   "charged_in_market_days_with_makers": 152882552.69351014,
+   "attributed_share_pct": 99.89990988567897,
+   "maker_over_taker_weighted_volume": 0.9996009283655979,
    "taker_fees_in_asar_rq3_json": 153035726.32694
   },
-  "pool_in_asar_rq3_json": 31036258.00176416,
+  "pool_in_asar_rq3_json": 31036258.00176415,
   "actual_fee_rate_by_modeled_class": [
    {
     "modeled_rate": -1.0,
-    "fees": 2985253.0892499974,
-    "wv": 97767734.39439914,
-    "actual_rate": 0.030534133860639148,
-    "share_of_weighted_volume_fee_free_pct": 33.01375422280333
+    "fees": 2985253.0892500076,
+    "wv": 97767734.39439884,
+    "actual_rate": 0.030534133860639346,
+    "share_of_weighted_volume_fee_free_pct": 33.013754222803435
    },
    {
     "modeled_rate": 0.0,
     "fees": 208.39161,
-    "wv": 412234.04738550924,
-    "actual_rate": 0.0005055177060741861,
-    "share_of_weighted_volume_fee_free_pct": 90.48185149536022
+    "wv": 412234.0473855089,
+    "actual_rate": 0.0005055177060741866,
+    "share_of_weighted_volume_fee_free_pct": 90.48185149536023
    },
    {
     "modeled_rate": 0.04,
-    "fees": 3215361.908230003,
-    "wv": 164417431.2446154,
-    "actual_rate": 0.019556088937104744,
-    "share_of_weighted_volume_fee_free_pct": 49.40593989519387
+    "fees": 3215361.9082299965,
+    "wv": 164417431.2446155,
+    "actual_rate": 0.01955608893710469,
+    "share_of_weighted_volume_fee_free_pct": 49.40593989519384
    },
    {
     "modeled_rate": 0.05,
-    "fees": 104921816.49070033,
-    "wv": 2821397222.7936316,
-    "actual_rate": 0.03718789245380027,
-    "share_of_weighted_volume_fee_free_pct": 0.8505090067509369
+    "fees": 104921816.49069968,
+    "wv": 2821397222.7936406,
+    "actual_rate": 0.03718789245379992,
+    "share_of_weighted_volume_fee_free_pct": 0.8505090067509344
    },
    {
     "modeled_rate": 0.07,
-    "fees": 41913086.44714999,
-    "wv": 592837376.558221,
-    "actual_rate": 0.07069912948215373,
-    "share_of_weighted_volume_fee_free_pct": 5.981663212570812e-05
+    "fees": 41913086.4471501,
+    "wv": 592837376.5582204,
+    "actual_rate": 0.07069912948215397,
+    "share_of_weighted_volume_fee_free_pct": 5.9816632125708194e-05
    }
   ],
   "pool_rule": {
-   "rebate_share_where_category_known": 0.20191705577842958,
-   "fees_with_unknown_category_pct": 1.8524543225658927,
-   "note": "unknown-category fees get the average known rebate share"
+   "rebate_share_where_category_known": 0.20477680194118125,
+   "fees_with_unknown_category_pct": 1.8524543225659253,
+   "pool_column": "rebate_pool_known",
+   "sports_share": {
+    "before_change_day": 0.25,
+    "from_change_day": 0.15,
+    "change_day": 20644,
+    "change_date": "2026-07-10"
+   },
+   "note": "class shares of the static map, sports dated as in the venue changelog unless the static column is selected; unknown-category fees get the average known rebate share"
   }
  },
  "windows": {
@@ -107,56 +114,56 @@
   "main_window_days": 96
  },
  "totals_main_window": {
-  "fees": 125314357.36338797,
-  "pool": 25268197.341400824,
-  "tier": 6672338.604426254,
-  "tier_min": 6671011.636122921,
-  "tier_all_markets_volume": 6674185.912518144,
-  "tier_incl_today": 6843514.227554151,
+  "fees": 125314357.3633898,
+  "pool": 24966549.38874865,
+  "tier": 6672338.604426266,
+  "tier_min": 6671011.6361229345,
+  "tier_all_markets_volume": 6674185.912518156,
+  "tier_incl_today": 6843514.227554148,
   "makers": 322347.0,
   "maker_days": 3024488.0,
-  "pool_pct_of_fees": 20.163848638769956,
-  "tier_pct_of_fees": 5.324480566163486,
-  "tier_min_pct_of_fees": 5.323421654534162
+  "pool_pct_of_fees": 19.92313563588728,
+  "tier_pct_of_fees": 5.324480566163418,
+  "tier_min_pct_of_fees": 5.323421654534096
  },
  "totals_whole_sample_truncated_history": {
-  "fees": 152882552.69351014,
-  "pool": 30869594.919762872,
-  "tier": 7374462.735256525,
-  "tier_min": 7373001.668495011,
-  "tier_all_markets_volume": 7377033.504177512,
-  "tier_incl_today": 7606758.996975828,
+  "fees": 152882552.69350702,
+  "pool": 31306800.21318043,
+  "tier": 7374462.735256506,
+  "tier_min": 7373001.66849499,
+  "tier_all_markets_volume": 7377033.504177493,
+  "tier_incl_today": 7606758.99697581,
   "makers": 401351.0,
   "maker_days": 4167216.0,
-  "pool_pct_of_fees": 20.1917055778421,
-  "tier_pct_of_fees": 4.823613031920267,
-  "tier_min_pct_of_fees": 4.822657352717001
+  "pool_pct_of_fees": 20.477680194118086,
+  "tier_pct_of_fees": 4.823613031920353,
+  "tier_min_pct_of_fees": 4.822657352717086
  },
  "size_groups": {
   "cutoffs_usdc_whole_sample": {
    "p50": 202.1051,
-   "p95": 27513.444732,
-   "p99": 334273.5480885
+   "p95": 27513.444732000004,
+   "p99": 334273.54808850004
   },
   "note": "groups by whole-sample maker volume; top 100 are the 100 largest active in the main window",
   "table": [
    {
     "group": "1 top 100",
     "makers": 100,
-    "volume": 3940335173.8482385,
+    "volume": 3940335173.848239,
     "fees": 42998341.70236597,
-    "pool": 8610916.469661614,
+    "pool": 8495520.499577302,
     "tier": 4765797.548878629,
     "tier_min": 4765743.7839480955,
     "paid_pool": 100,
     "paid_pool_1usd": 100,
     "paid_tier": 75,
-    "pool_share_pct": 34.078079861885364,
+    "pool_share_pct": 34.02761177484147,
     "tier_share_pct": 71.42619449374361,
     "fee_share_pct": 34.31238256098477,
-    "pool_per_maker": 86109.16469661614,
+    "pool_per_maker": 84955.20499577302,
     "tier_per_maker": 47657.97548878629,
-    "pool_pct_of_own_fees": 20.026159448813814,
+    "pool_pct_of_own_fees": 19.75778637786359,
     "tier_pct_of_own_fees": 11.083677556375138
    },
    {
@@ -164,18 +171,18 @@
     "makers": 3829,
     "volume": 5343201530.933363,
     "fees": 64887419.53645629,
-    "pool": 13091726.817261592,
+    "pool": 12972519.436862586,
     "tier": 1906426.7730138893,
     "tier_min": 1905154.8284519322,
     "paid_pool": 3827,
-    "paid_pool_1usd": 3798,
+    "paid_pool_1usd": 3800,
     "paid_tier": 1356,
-    "pool_share_pct": 51.81108347531781,
+    "pool_share_pct": 51.95960096395604,
     "tier_share_pct": 28.57209272546837,
     "fee_share_pct": 51.779716946793236,
-    "pool_per_maker": 3419.0981502380755,
+    "pool_per_maker": 3387.9653791753944,
     "tier_per_maker": 497.8915573292999,
-    "pool_pct_of_own_fees": 20.17606326586334,
+    "pool_pct_of_own_fees": 19.992349101776373,
     "tier_pct_of_own_fees": 2.9380529949149605
    },
    {
@@ -183,18 +190,18 @@
     "makers": 15128,
     "volume": 1090957684.047846,
     "fees": 12906011.10998588,
-    "pool": 2633355.528021656,
+    "pool": 2574723.5409708726,
     "tier": 114.28253372734028,
     "tier_min": 113.02372289047425,
     "paid_pool": 15107,
-    "paid_pool_1usd": 13210,
+    "paid_pool_1usd": 13236,
     "paid_tier": 3,
-    "pool_share_pct": 10.42162008014297,
+    "pool_share_pct": 10.312692798994615,
     "tier_share_pct": 0.0017127807880062981,
     "fee_share_pct": 10.298908585997594,
-    "pool_per_maker": 174.07162400989264,
+    "pool_per_maker": 170.19589773736598,
     "tier_per_maker": 0.007554371610744333,
-    "pool_pct_of_own_fees": 20.404100892057397,
+    "pool_pct_of_own_fees": 19.949801058041157,
     "tier_pct_of_own_fees": 0.0008854984917757855
    },
    {
@@ -202,18 +209,18 @@
     "makers": 156371,
     "volume": 437622632.325561,
     "fees": 4421553.9568768805,
-    "pool": 911359.8248684416,
+    "pool": 902823.6505708733,
     "tier": 0.0,
     "tier_min": 0.0,
     "paid_pool": 155208,
-    "paid_pool_1usd": 62259,
+    "paid_pool_1usd": 62628,
     "paid_tier": 0,
-    "pool_share_pct": 3.60674650650758,
+    "pool_share_pct": 3.616133076754901,
     "tier_share_pct": 0.0,
     "fee_share_pct": 3.528369813249042,
-    "pool_per_maker": 5.8281895291866235,
+    "pool_per_maker": 5.773600287590878,
     "tier_per_maker": 0.0,
-    "pool_pct_of_own_fees": 20.61175400677845,
+    "pool_pct_of_own_fees": 20.41869576569803,
     "tier_pct_of_own_fees": 0.0
    },
    {
@@ -221,18 +228,18 @@
     "makers": 146919,
     "volume": 5751566.493303,
     "fees": 101031.0577049782,
-    "pool": 20838.701588244974,
+    "pool": 20962.260766596362,
     "tier": 0.0,
     "tier_min": 0.0,
     "paid_pool": 144889,
-    "paid_pool_1usd": 2848,
+    "paid_pool_1usd": 2856,
     "paid_tier": 0,
-    "pool_share_pct": 0.08247007614627533,
+    "pool_share_pct": 0.08396138545298337,
     "tier_share_pct": 0.0,
     "fee_share_pct": 0.08062209297535283,
-    "pool_per_maker": 0.14183803039936954,
+    "pool_per_maker": 0.14267903243689625,
     "tier_per_maker": 0.0,
-    "pool_pct_of_own_fees": 20.626035262440066,
+    "pool_pct_of_own_fees": 20.748333475641193,
     "tier_pct_of_own_fees": 0.0
    }
   ]
@@ -241,37 +248,37 @@
   "makers_active": 322347,
   "makers_with_fees": 319177,
   "paid_under_pool": 319131,
-  "paid_at_least_1usd_under_pool": 82215,
+  "paid_at_least_1usd_under_pool": 82620,
   "paid_under_tier": 1434,
   "paid_under_tier_with_daily_minimum": 1406,
-  "pool_dollars_to_makers_paid_nothing_under_tier": 5791010.440589225,
-  "pool_share_of_those_makers_pct": 22.91817798613099,
+  "pool_dollars_to_makers_paid_nothing_under_tier": 5664696.291955475,
+  "pool_share_of_those_makers_pct": 22.689143796973422,
   "fees_generated_by_those_makers_pct": 22.607451508576773,
-  "volume_of_those_makers_pct": 37.85539701265769
+  "volume_of_those_makers_pct": 37.85539701265768
  },
  "concentration": {
-  "top10_fees_pct": 17.97783082694732,
-  "top10_pool_pct": 17.831961160116403,
+  "top10_fees_pct": 17.977830826947315,
+  "top10_pool_pct": 17.618655554477304,
   "top10_tier_pct": 46.30450598228133,
-  "top100_fees_pct": 40.62254463763081,
-  "top100_pool_pct": 40.31930195255567,
+  "top100_fees_pct": 40.6225446376308,
+  "top100_pool_pct": 40.38037639508301,
   "top100_tier_pct": 78.76610541877938,
   "top1000_fees_pct": 74.6543610250357,
-  "top1000_pool_pct": 74.32057599396187,
+  "top1000_pool_pct": 74.46241618855453,
   "top1000_tier_pct": 99.54971053898053,
-  "gini_pool": 0.9875654025883913,
-  "gini_tier": 0.9994935854772442,
+  "gini_pool": 0.9874774442098335,
+  "gini_tier": 0.9994935854772444,
   "gini_fees": 0.9878297673431697
  },
  "dollars": {
-  "budget_cut_pct": 73.59392712398235,
+  "budget_cut_pct": 73.27488672730561,
   "makers_paid_less": 319131,
   "makers_paid_more": 0,
-  "same_budget_scale": 3.787007650456853,
-  "same_budget_makers_gaining": 163,
-  "same_budget_makers_losing": 318968,
-  "same_budget_dollars_moved": 9927037.557651602,
-  "same_budget_dollars_moved_pct_of_pool": 39.28668683217186
+  "same_budget_scale": 3.741798920724205,
+  "same_budget_makers_gaining": 148,
+  "same_budget_makers_losing": 318983,
+  "same_budget_dollars_moved": 9761913.860272288,
+  "same_budget_dollars_moved_pct_of_pool": 39.099972159836106
  },
  "makers_by_highest_tier_reached": [
   {
@@ -279,7 +286,7 @@
    "makers": 320913,
    "volume": 4095147102.161854,
    "fees": 28330382.574213,
-   "pool": 5791010.440589226,
+   "pool": 5664696.291955475,
    "tier": 0.0,
    "fee_share_pct": 22.607451508576773
   },
@@ -288,7 +295,7 @@
    "makers": 1097,
    "volume": 1984748184.727123,
    "fees": 26813637.72746972,
-   "pool": 5424326.053253742,
+   "pool": 5278349.593049578,
    "tier": 521052.6903951651,
    "fee_share_pct": 21.397099495722426
   },
@@ -297,7 +304,7 @@
    "makers": 279,
    "volume": 1893584611.652145,
    "fees": 30821738.35781112,
-   "pool": 6178524.797050847,
+   "pool": 6206079.425223658,
    "tier": 1593417.6890831962,
    "fee_share_pct": 24.595536382501965
   },
@@ -306,17 +313,17 @@
    "makers": 38,
    "volume": 915560622.2081239,
    "fees": 13132045.480490936,
-   "pool": 2630954.8369619674,
+   "pool": 2612213.446089362,
    "tier": 1089421.5453874688,
    "fee_share_pct": 10.479282467539031
   },
   {
    "max_rate": 0.15,
    "makers": 20,
-   "volume": 1928828066.8990657,
+   "volume": 1928828066.899066,
    "fees": 26216553.223405227,
-   "pool": 5243381.213545766,
-   "tier": 3468446.6795604154,
+   "pool": 5205210.632430157,
+   "tier": 3468446.679560416,
    "fee_share_pct": 20.920630145659807
   }
  ],
@@ -325,63 +332,63 @@
    "rate": 0.0,
    "makers": 322135,
    "maker_days": 2977450,
-   "fees": 39362786.47187239,
-   "pool": 8021287.707082922,
+   "fees": 39362786.471873,
+   "pool": 7885142.589328736,
    "tier": 0.0,
-   "fee_share_pct": 31.41123435499686
+   "fee_share_pct": 31.411234354997223
   },
   {
    "rate": 0.03,
    "makers": 1389,
    "maker_days": 36570,
-   "fees": 29760746.290981002,
-   "pool": 5995986.105738431,
-   "tier": 892822.3887294282,
-   "fee_share_pct": 23.748871970575735
+   "fees": 29760746.290980935,
+   "pool": 5921762.598808419,
+   "tier": 892822.3887294297,
+   "fee_share_pct": 23.748871970575586
   },
   {
    "rate": 0.07,
    "makers": 327,
    "maker_days": 8385,
-   "fees": 25100722.99962104,
-   "pool": 5030163.953425549,
-   "tier": 1757050.6099734753,
-   "fee_share_pct": 20.030205259588474
+   "fees": 25100722.999621004,
+   "pool": 5095741.412029356,
+   "tier": 1757050.6099734711,
+   "fee_share_pct": 20.030205259588364
   },
   {
    "rate": 0.1,
    "makers": 55,
    "maker_days": 1440,
-   "fees": 12820992.68827692,
-   "pool": 2566893.761105321,
-   "tier": 1282099.2688276917,
-   "fee_share_pct": 10.231064467017418
+   "fees": 12820992.688276919,
+   "pool": 2525046.965773582,
+   "tier": 1282099.2688276924,
+   "fee_share_pct": 10.231064467017376
   },
   {
    "rate": 0.15,
    "makers": 20,
    "maker_days": 643,
-   "fees": 18269108.912637684,
-   "pool": 3653865.8140497706,
-   "tier": 2740366.336895651,
-   "fee_share_pct": 14.57862394782153
+   "fees": 18269108.912637673,
+   "pool": 3538855.8228081265,
+   "tier": 2740366.3368956516,
+   "fee_share_pct": 14.578623947821463
   }
  ],
  "sensitivity": {
   "tier_volume_counts_fee_free_markets_too": {
-   "total": 6674185.912518138,
+   "total": 6674185.912518137,
    "makers_paid": 1439,
-   "total_vs_main_pct": 0.027686066331511938
+   "total_vs_main_pct": 0.027686066331327197
   },
   "tier_window_includes_the_day_itself": {
-   "total": 6843514.227554124,
+   "total": 6843514.227554131,
    "makers_paid": 1465,
-   "total_vs_main_pct": 2.5654516845760327
+   "total_vs_main_pct": 2.5654516845759616
   },
   "with_1usd_daily_minimum": {
-   "total": 6671011.636122919,
+   "total": 6671011.63612292,
    "makers_paid": 1406,
-   "total_vs_main_pct": -0.01988760436191228
+   "total_vs_main_pct": -0.01988760436208281
   }
  },
  "volume_padding": {
@@ -394,8 +401,8 @@
     "max_shortfall_frac_of_floor": 0.029126213592233007,
     "maker_days_in_band": 1066,
     "makers_in_band": 549,
-    "fees_generated_those_days": 394860.5296084309,
-    "rebate_gained_if_above_the_floor": 11845.815888252933
+    "fees_generated_those_days": 394860.52960843133,
+    "rebate_gained_if_above_the_floor": 11845.815888252937
    },
    {
     "floor": 1000000.0,
@@ -405,8 +412,8 @@
     "max_shortfall_frac_of_floor": 0.039603960396039604,
     "maker_days_in_band": 489,
     "makers_in_band": 194,
-    "fees_generated_those_days": 898060.3664213517,
-    "rebate_gained_if_above_the_floor": 35922.41465685407
+    "fees_generated_those_days": 898060.3664213519,
+    "rebate_gained_if_above_the_floor": 35922.41465685408
    },
    {
     "floor": 4000000.0,
@@ -467,16 +474,16 @@
   "n_active_as_makers": 17815,
   "paid_under_pool": 17798,
   "paid_under_tier": 302,
-  "pool_usdc": 8370045.194419991,
+  "pool_usdc": 8151185.564088667,
   "tier_usdc": 3640576.7949912585,
-  "pool_share_pct": 33.124821218274256,
+  "pool_share_pct": 32.648426649468,
   "tier_share_pct": 54.5622308882256,
-  "fee_share_pct": 32.93665843869781,
+  "fee_share_pct": 32.9366584386978,
   "whole_sample": {
    "n_with_maker_fills": 20461,
-   "pool_usdc": 9809140.488635689,
+   "pool_usdc": 9857731.226467622,
    "fees_generated_usdc": 48248074.237800926,
-   "pool_share_pct": 31.77605833225789,
+   "pool_share_pct": 31.487508015326863,
    "pool_usdc_at_published_rates": 12706962.766189506,
    "note": "pool_usdc applies the pool rule to fees charged; pool_usdc_at_published_rates applies one published fee rate per category and overstates it"
   }
@@ -485,20 +492,113 @@
   "more_picked_off_than_peers": {
    "makers": 10516,
    "paid_under_tier": 711,
-   "pool_share_pct": 46.73051719017293,
+   "pool_share_pct": 45.671421122299364,
    "tier_share_pct": 50.61407859419286
   },
   "less_picked_off_than_peers": {
    "makers": 5323,
    "paid_under_tier": 701,
-   "pool_share_pct": 46.35108716776023,
+   "pool_share_pct": 47.53001165527224,
    "tier_share_pct": 49.34669003263875
   },
   "no_usable_score": {
    "makers": 306508,
    "paid_under_tier": 22,
-   "pool_share_pct": 6.9183956420668435,
+   "pool_share_pct": 6.798567222428394,
    "tier_share_pct": 0.03923137316837724
+  }
+ },
+ "pool_rule_with_static_sports_share": {
+  "main_window": {
+   "pool": 25268197.341401234,
+   "pool_pct_of_fees": 20.16384863877048
+  },
+  "whole_sample": {
+   "pool": 30869594.919762578,
+   "pool_pct_of_fees": 20.191705577842573
+  },
+  "budget_cut_pct": 73.59392712398281,
+  "top100_recipients_pool_pct": 40.31930195255567,
+  "pool_share_of_makers_paid_nothing_under_tier_pct": 22.91817798613099,
+  "size_groups": [
+   {
+    "group": "1 top 100",
+    "pool_share_pct": 34.07807986188537,
+    "pool_pct_of_own_fees": 20.026159448813814
+   },
+   {
+    "group": "2 rest of top 1%",
+    "pool_share_pct": 51.81108347531781,
+    "pool_pct_of_own_fees": 20.176063265863338
+   },
+   {
+    "group": "3 95th-99th percentile",
+    "pool_share_pct": 10.42162008014297,
+    "pool_pct_of_own_fees": 20.404100892057393
+   },
+   {
+    "group": "4 mid-size (50th-95th)",
+    "pool_share_pct": 3.60674650650758,
+    "pool_pct_of_own_fees": 20.611754006778447
+   },
+   {
+    "group": "5 bottom half",
+    "pool_share_pct": 0.08247007614627531,
+    "pool_pct_of_own_fees": 20.62603526244006
+   }
+  ],
+  "rq2_correctors": {
+   "pool_usdc": 8370045.194419989,
+   "pool_share_pct": 33.12482121827425,
+   "whole_sample_pool_usdc": 9809140.488635689,
+   "whole_sample_pool_share_pct": 31.77605833225789
+  },
+  "note": "the venue's two sources differ on the sports share: its changelog dates it (25% until 9 Jul 2026, 15% from 10 Jul 2026; used above), its Maker Rebates Program help page (modified 21 Jul 2026) lists 20%; this block repeats the pool-rule figures with 20% throughout"
+ },
+ "pool_rule_with_dated_sports_share": {
+  "main_window": {
+   "pool": 24966549.38874865,
+   "pool_pct_of_fees": 19.92313563588728
+  },
+  "whole_sample": {
+   "pool": 31306800.21318043,
+   "pool_pct_of_fees": 20.477680194118086
+  },
+  "budget_cut_pct": 73.27488672730561,
+  "top100_recipients_pool_pct": 40.38037639508301,
+  "pool_share_of_makers_paid_nothing_under_tier_pct": 22.689143796973422,
+  "size_groups": [
+   {
+    "group": "1 top 100",
+    "pool_share_pct": 34.02761177484147,
+    "pool_pct_of_own_fees": 19.75778637786359
+   },
+   {
+    "group": "2 rest of top 1%",
+    "pool_share_pct": 51.95960096395604,
+    "pool_pct_of_own_fees": 19.992349101776373
+   },
+   {
+    "group": "3 95th-99th percentile",
+    "pool_share_pct": 10.312692798994615,
+    "pool_pct_of_own_fees": 19.949801058041157
+   },
+   {
+    "group": "4 mid-size (50th-95th)",
+    "pool_share_pct": 3.616133076754901,
+    "pool_pct_of_own_fees": 20.41869576569803
+   },
+   {
+    "group": "5 bottom half",
+    "pool_share_pct": 0.08396138545298337,
+    "pool_pct_of_own_fees": 20.748333475641193
+   }
+  ],
+  "rq2_correctors": {
+   "pool_usdc": 8151185.564088667,
+   "pool_share_pct": 32.648426649468,
+   "whole_sample_pool_usdc": 9857731.226467622,
+   "whole_sample_pool_share_pct": 31.487508015326863
   }
  }
 }

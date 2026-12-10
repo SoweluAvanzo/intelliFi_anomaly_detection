@@ -393,7 +393,7 @@ taker-order row (§3). `feeRate` is set per **category**:
 | Category | Taker `feeRate` | Maker rebate share |
 |---|---|---|
 | Crypto | 0.07 | 20% |
-| Sports | 0.03 until 9 Jul 2026, 0.05 from 10 Jul 2026 | 20% |
+| Sports | 0.03 until 9 Jul 2026, 0.05 from 10 Jul 2026 | 25% until 9 Jul 2026, 15% from 10 Jul 2026 (changelog); 20% (help page) |
 | Economics / Culture / Weather / Other–General | 0.05 | 25% |
 | Finance / Politics / Tech / Mentions | 0.04 | 25% |
 | **Geopolitics / world events** | **0 (fee-free)** | — |
@@ -438,14 +438,29 @@ appear in §1–§3; it is a separate per-market, per-day aggregate. Mechanism (
 Program"):
 
 - A per-category **share `ρ` of the taker fees collected in a market** forms that market's daily
-  **rebate pool** (`ρ` = 20% for Crypto/Sports, 25% for the other fee-enabled categories; geopolitics is
-  fee-free).
+  **rebate pool** (`ρ` = 20% for Crypto, 25% for the other fee-enabled categories; geopolitics is
+  fee-free; for Sports see below).
 - Each filled maker order is scored with the **same curve**: `fee_equivalent = feeRate · p · (1−p) · s`.
 - A maker's **daily rebate** is its share of the pool, computed **per market**:
   `rebate = (your fee_equivalent / total fee_equivalent in that market that day) · rebate_pool`.
 - Paid daily in USDC, with a **$1 minimum** accrual before payout.
 
-**Consequence.** Only 20–25% of collected fees are returned, so being both the taker and the maker of
+**The sports share: two sources that differ.** The venue changelog (`docs.polymarket.com/changelog/predictions`,
+entry of 10 Jul 2026) states that on the day the sports `feeRate` rose from 0.03 to 0.05 "the sports maker rebate
+decreases from 25% to 15% of collected taker fees". The help page *Maker Rebates Program* (last modified 21 Jul
+2026) lists Sports at 20% and attaches no date. The two changelog values leave the rebate per unit of weighted
+volume unchanged (0.03 × 25% = 0.05 × 15%), and the fee half of the entry matches the tape to the day, so pools
+computed on charged fees use the dated share (`rebate.pool_share_sql`) and `scripts/62` reports the same figures
+with 20% throughout. That the share was 25% back to 28 Apr 2026 assumes no earlier unlogged change. The published-
+rate model (`rebate.compute`, `rebate_model` columns) keeps the static 20%.
+
+**After the sample.** The changelog entry of 20 Nov 2026 ("Effective November 20, 2026 at 23:59 UTC") replaces the
+daily pools with volume tiers: 0/3/7/10/15% of the taker fees a maker's own eligible fills generate, set by its
+30-day weighted maker volume with floors at $200k, $1M, $4M and $10M (`rebate.TIERS`;
+`docs.polymarket.com/programs/maker-rebates`, read 10 Dec 2026). The help page above still described daily
+pools on that date.
+
+**Consequence.** Only 15–25% of collected fees are returned, so being both the taker and the maker of
 one's own trade (self-dealing to harvest the rebate) is a **guaranteed net loss**. Because the rebate is
 unobservable in the trade record, "who the rebate rewards" is studied through the **return to providing
 liquidity** (the maker **markout** — the short-horizon price move after a maker's fill, positive = spread capture and negative = adverse selection, defined in `DERIVATIONS.md §4` — and realized PnL), not through rebate payments.

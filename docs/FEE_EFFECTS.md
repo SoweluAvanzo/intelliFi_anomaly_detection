@@ -164,14 +164,15 @@ components, from `src/intellifi/rebate.py` (`scripts/50_maker_rebate.py`) and th
 producer run with a corrector filter (`scripts/40_maker_markout.py --makers`):
 
 - **Rebate** (modeled, DATA_DICTIONARY §10.3; a market's daily pool is `ρ` × the taker fees it collects,
-  split by the fees each maker's fills generate): **$9.8M**, ~20% of their $48.3M taker fees, when the
-  rule is applied to the fees actually charged (`scripts/62`, `rq2_correctors.whole_sample`). The
+  split by the fees each maker's fills generate): **$9.9M**, ~20% of their $48.3M taker fees, when the
+  rule is applied to the fees actually charged with the sports share dated as in the venue changelog
+  (`scripts/62`, `rq2_correctors.whole_sample`; $9.8M with the help page's 20% throughout). The
   published-rate model of `scripts/50` gives $13.0M because it assumes one fee rate per category; sports
   was charged 3% until 9 Jul 2026 and 5% afterwards, so that model overstates fees by ~23%.
 - **Markout / spread capture** (gross, outcome-independent next-trade price): **+$19.6M @60s →
   +$48.4M @900s → +$129M @1h**; under 45% of fills are adverse at every horizon.
 
-Net-net: taker fees **−$48.3M** vs liquidity-provision income (**rebate +$9.8M + markout +$20–48M**)
+Net-net: taker fees **−$48.3M** vs liquidity-provision income (**rebate +$9.9M + markout +$20–48M**)
 → LP income **covers ~60% of the fee bill at 1-min horizons and all of it at ≥15-min**. So the −$7.5M
 negRisk correction loss is a **loss-leader inside profitable, rebate-subsidized maker-side liquidity
 provision**: the fee does **not** net-tax the correctors, which is why they persist and why price
@@ -237,9 +238,13 @@ would have been paid and says nothing about how trading would respond.
 - **Volume tiers** (`scripts/62`, `rebate.replay_tiers`). The rule the platform published after the sample
   pays each maker 0/3/7/10/15% of the fees its own fills generate, by trailing 30-day weighted maker
   volume. Over the 96 days with a full trailing window, against the daily-pool rule on the same fills: the
-  rebate falls from 20.2% to 5.3% of fees and makers paid from 319,131 to 1,434; the 100 largest makers by
-  volume receive 71.4% instead of 34.1%; the pool rule returns 20.0–20.6% of generated fees to every size
-  class. The tier schedule was read from the platform documentation once, on 2026-12-10.
+  rebate falls from 19.9% to 5.3% of fees and makers paid from 319,131 to 1,434; the 100 largest makers by
+  volume receive 71.4% instead of 34.0%; the pool rule returns 19.8–20.7% of generated fees to every size
+  class. The pool rule uses the class shares of `DATA_DICTIONARY.md §10.2–10.3` with the sports share dated
+  (25% until 9 Jul 2026, 15% from 10 Jul 2026); the venue help page lists 20% for sports, and the report
+  repeats the pool-rule figures with that value (`pool_rule_with_static_sports_share`: 20.2% of fees, 34.1%,
+  20.0–20.6%). The change of rule is dated in the platform changelog (effective 20 Nov 2026, 23:59 UTC); the
+  tier schedule is the one on its maker-rebates page, read on 2026-12-10.
 - **Fees on corrective trades** (`scripts/63`, `correction.corrective_trade_fees`). Corrective trades made
   during a mispricing episode total $42.6M; they earn 2.48% before fees and pay 2.02% in fees. Exempting
   them would cost $0.86M, 0.56% of platform fees, with 72% going to wallets that closed an episode. The run
