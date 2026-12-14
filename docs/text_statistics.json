@@ -1,0 +1,296 @@
+{
+ "fee_status_at_migration": {
+  "markets_v1": 156680,
+  "markets_v2": 202457,
+  "in_both": 6977,
+  "no_fee_on_v1_fee_on_v2": 3681,
+  "same_and_traded_on_v1_after_30_march": 3546,
+  "fee_on_both": 3197,
+  "fee_on_neither": 98,
+  "fee_on_v1_only": 1,
+  "switching_markets": {
+   "v1_trades_after_30_march": 3742053.0,
+   "v2_taker_orders": 2440766.0,
+   "v2_taker_orders_with_fee": 2306083.0,
+   "v2_fees": 5285296.156770002,
+   "families": 501.0
+  }
+ },
+ "v1_fee_share_2026": {
+  "2026-01-01 to 2026-02-28": {
+   "fills": 16766564,
+   "usdc": 516500461.4358069,
+   "pct_fills_with_fee": 0.0,
+   "pct_volume_with_fee": 0.0,
+   "markets": 36564,
+   "markets_with_fee": 0
+  },
+  "2026-03-01 to 2026-03-05": {
+   "fills": 1796391,
+   "usdc": 63089883.33099745,
+   "pct_fills_with_fee": 0.01,
+   "pct_volume_with_fee": 0.0,
+   "markets": 9979,
+   "markets_with_fee": 16
+  },
+  "2026-03-06 to 2026-03-29": {
+   "fills": 10893771,
+   "usdc": 235413367.48927462,
+   "pct_fills_with_fee": 2.8,
+   "pct_volume_with_fee": 2.75,
+   "markets": 28915,
+   "markets_with_fee": 2671
+  },
+  "2026-03-30 to 2026-04-28": {
+   "fills": 13788343,
+   "usdc": 237077928.72628957,
+   "pct_fills_with_fee": 57.45,
+   "pct_volume_with_fee": 52.01,
+   "markets": 44741,
+   "markets_with_fee": 34286
+  }
+ },
+ "slope_by_subperiod": {
+  "p1": {
+   "whole": {
+    "beta_logvol": -0.25,
+    "se_clustered": 0.017,
+    "n": 199757
+   },
+   "2024 H1": {
+    "beta_logvol": -0.185,
+    "se_clustered": 0.081,
+    "n": 1619
+   },
+   "2024 H2": {
+    "beta_logvol": -0.324,
+    "se_clustered": 0.035,
+    "n": 23169
+   },
+   "2025 H1": {
+    "beta_logvol": -0.266,
+    "se_clustered": 0.04,
+    "n": 36439
+   },
+   "2025 Q3": {
+    "beta_logvol": -0.237,
+    "se_clustered": 0.045,
+    "n": 19762
+   },
+   "2025 Q4": {
+    "beta_logvol": -0.256,
+    "se_clustered": 0.031,
+    "n": 44827
+   },
+   "2026 Jan-Feb": {
+    "beta_logvol": -0.492,
+    "se_clustered": 0.023,
+    "n": 73941
+   }
+  },
+  "p2": {
+   "whole": {
+    "beta_logvol": -0.478,
+    "se_clustered": 0.019,
+    "n": 166897
+   },
+   "2026-03-01 to 03-29": {
+    "beta_logvol": -0.433,
+    "se_clustered": 0.03,
+    "n": 72021
+   },
+   "2026-03-30 to 04-28": {
+    "beta_logvol": -0.494,
+    "se_clustered": 0.018,
+    "n": 94876
+   }
+  },
+  "v2": {
+   "whole": {
+    "beta_logvol": -0.577,
+    "se_clustered": 0.018,
+    "n": 210993
+   },
+   "2026 May": {
+    "beta_logvol": -0.363,
+    "se_clustered": 0.024,
+    "n": 68141
+   },
+   "2026 June": {
+    "beta_logvol": -0.618,
+    "se_clustered": 0.031,
+    "n": 49000
+   },
+   "2026 July": {
+    "beta_logvol": -0.672,
+    "se_clustered": 0.036,
+    "n": 50321
+   },
+   "2026 August": {
+    "beta_logvol": -0.56,
+    "se_clustered": 0.029,
+    "n": 43531
+   }
+  }
+ },
+ "sports_rate_by_day": {
+  "fee_per_p1mp_shares_pct_21_days_before": 3.069,
+  "fee_per_p1mp_shares_pct_21_days_from_10_july": 5.09,
+  "daily_rate_pct": {
+   "2026-07-06": 3.078,
+   "2026-07-07": 3.093,
+   "2026-07-08": 3.097,
+   "2026-07-09": 3.102,
+   "2026-07-10": 4.936,
+   "2026-07-11": 5.128,
+   "2026-07-12": 5.105,
+   "2026-07-13": 5.123
+  }
+ },
+ "calibration_week_markets": {
+  "v1": {
+   "n": 6423,
+   "brier": 0.0894,
+   "reliability": 0.0006,
+   "resolution": 0.135,
+   "uncertainty": 0.2249,
+   "base_rate": 0.342
+  },
+  "v2": {
+   "n": 39061,
+   "brier": 0.0645,
+   "reliability": 0.0003,
+   "resolution": 0.1034,
+   "uncertainty": 0.1679,
+   "base_rate": 0.214
+  }
+ },
+ "maker_rebate_correctors": {
+  "correctors": 31487,
+  "pool_all_makers": 31306800.213182844,
+  "rebate_to_correctors": 9857731.226467624,
+  "their_taker_fees": 48260511.60981005,
+  "rebate_pct_of_their_fees": 20.43,
+  "pct_with_no_rebate": 35.1,
+  "median_rebate_pct_of_own_fees": 0.68,
+  "top100_share_of_their_rebate_pct": 76.7,
+  "others_n": 31387,
+  "others_rebate_pct_of_their_fees": 8.3,
+  "median_taker_share_of_own_volume_pct": 96.9
+ },
+ "corrector_overlap": {
+  "v2_correctors": 31487,
+  "v1_correctors": 70226,
+  "in_both": 6603,
+  "pct_of_v2_correctors": 21.0,
+  "pct_of_v2_episodes_they_close": 50.0,
+  "pct_of_v1_episodes_they_closed": 37.0
+ },
+ "correctors_by_role": {
+  "correctors": {
+   "as_makers": {
+    "accounts": 20461,
+    "usdc": 4392511532.954016,
+    "pnl_before_fees": -3151748.3384831767,
+    "fees": 88105.87128
+   },
+   "as_takers": {
+    "accounts": 31487,
+    "usdc": 4335259258.289084,
+    "pnl_before_fees": 34366276.770675324,
+    "fees": 48260511.60980976
+   }
+  },
+  "all_accounts": {
+   "as_makers": {
+    "accounts": 401351,
+    "usdc": 13939239209.442837,
+    "pnl_before_fees": -20034244.22857654,
+    "fees": 256120.11431899737
+   },
+   "as_takers": {
+    "accounts": 1141274,
+    "usdc": 13682964386.02734,
+    "pnl_before_fees": 20034243.967385266,
+    "fees": 153035726.3269241
+   }
+  }
+ },
+ "episode_frequency": {
+  "v1": {
+   "closed_episodes_per_day": 433.9,
+   "active_families_per_day": 302.2,
+   "episodes_per_active_family_day": 1.4132,
+   "by_category": {
+    "sports": {
+     "pct_of_active_family_days": 48.4,
+     "pct_of_episodes": 22.9,
+     "episodes_per_active_family_day": 0.6859
+    },
+    "politics": {
+     "pct_of_active_family_days": 28.8,
+     "pct_of_episodes": 15.6,
+     "episodes_per_active_family_day": 0.7865
+    },
+    "weather": {
+     "pct_of_active_family_days": 6.9,
+     "pct_of_episodes": 45.7,
+     "episodes_per_active_family_day": 9.6707
+    },
+    "crypto": {
+     "pct_of_active_family_days": 4.7,
+     "pct_of_episodes": 10.9,
+     "episodes_per_active_family_day": 3.4016
+    },
+    "awards": {
+     "pct_of_active_family_days": 4.6,
+     "pct_of_episodes": 0.9,
+     "episodes_per_active_family_day": 0.2783
+    },
+    "business": {
+     "pct_of_active_family_days": 2.7,
+     "pct_of_episodes": 1.4,
+     "episodes_per_active_family_day": 0.7725
+    }
+   }
+  },
+  "v2": {
+   "closed_episodes_per_day": 1685.2,
+   "active_families_per_day": 973.5,
+   "episodes_per_active_family_day": 1.7202,
+   "by_category": {
+    "sports": {
+     "pct_of_active_family_days": 53.8,
+     "pct_of_episodes": 26.2,
+     "episodes_per_active_family_day": 0.8858
+    },
+    "weather": {
+     "pct_of_active_family_days": 21.3,
+     "pct_of_episodes": 68.1,
+     "episodes_per_active_family_day": 5.8285
+    },
+    "politics": {
+     "pct_of_active_family_days": 15.8,
+     "pct_of_episodes": 3.1,
+     "episodes_per_active_family_day": 0.3538
+    },
+    "crypto": {
+     "pct_of_active_family_days": 2.6,
+     "pct_of_episodes": 1.8,
+     "episodes_per_active_family_day": 1.2632
+    },
+    "ai": {
+     "pct_of_active_family_days": 2.5,
+     "pct_of_episodes": 0.3,
+     "episodes_per_active_family_day": 0.1898
+    },
+    "finance": {
+     "pct_of_active_family_days": 1.7,
+     "pct_of_episodes": 0.2,
+     "episodes_per_active_family_day": 0.2233
+    }
+   }
+  },
+  "active_families_per_day_ratio": 3.22
+ }
+}

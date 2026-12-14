@@ -351,6 +351,7 @@ participation and any cross-sample comparisons are underpowered.
 | `corrective_trade_fees.json` | negRisk fills (v2) | §15 | `scripts/63` |
 | `exemption_abuse_test.json` | negRisk fills (v2) | see `docs/EXHIBITS.md` | `scripts/64` |
 | `taker_rebate_replay.json` | v2 tape (v2_a/v2_b) | see `docs/EXHIBITS.md` | `scripts/65` |
+| `text_statistics.json` | intermediate files of scripts 46–65 | see `docs/EXHIBITS.md` | `scripts/67` |
 
 For the exact column schema of any output, read its producer script or `DESCRIBE` the parquet
 (`DATA_DICTIONARY.md §9`).

@@ -58,22 +58,20 @@ totals of Fig. 4, which it sums from a per-account table.
 The before-fee concentration of profit on V2 is the field `gross_pnl_gini_positive` of `scripts/28_v2_platform.py`;
 the tracked `docs/v2_platform.json` predates that field and holds the after-fee value only.
 
-Some statistics quoted in the text were computed directly from the files named below and have no dedicated
-script yet:
+The remaining statistics are aggregations of the files above. `scripts/67_text_statistics.py` computes them and
+writes `docs/text_statistics.json`, one entry per block:
 
-- the share of the V2 accounts that correct prices which were already doing so on V1, and of the episodes they
-  close, from the files of `scripts/47_negrisk_correction.py` for the two generations;
-- how the modeled maker rebate is distributed among those accounts, from `data/export/rq2_v2_rebates.parquet`
-  and the per-account fees in `data/parquet/asar/s1_wallet/`, and their share of the taker fees paid in families;
-- calibration restricted to markets open at least seven days, from `data/export/price_series_v1.parquet` and
-  `data/export/price_series_rq1.parquet` with `fee_calibration.brier_decomposition`;
-- the number of episodes per day, per family and by category, and the slope of correction time on volume by
-  calendar month and year, from the episode files of `scripts/51_episode_dynamics.py`;
-- the markets that change fee status only at the migration between the two exchanges, and the share of V1
-  trading that carried a fee in early 2026, from the two trade records;
-- the split of the fee-rate ratio between the smallest and the largest traders into a price factor and a
-  category factor, from `data/parquet/asar/s9_takerday_fee/`, and the date on which the sports rate changed
-  within existing markets, from `data/parquet/asar/s8_fee_totals/`.
+| Entry | Statistic | Reads |
+|---|---|---|
+| `fee_status_at_migration` | Markets traded on both exchanges, by fee status on each; those without a fee on V1 after 30 March 2026 and with a fee on V2 | `data/parquet/negrisk_v1/fills.parquet`, `data/parquet/negrisk_v2/fills.parquet` |
+| `v1_fee_share_2026` | Share of V1 family trading that carried a fee, by part of early 2026 | `data/parquet/negrisk_v1/fills.parquet` |
+| `slope_by_subperiod` | Slope of log correction time on log family volume by half-year, quarter and month | `data/export/episode_dynamics_{p1,p2,v2}_episodes.parquet` |
+| `sports_rate_by_day` | Fee charged per unit of p(1-p)s in sports markets around 10 July 2026 | `data/parquet/asar/s9_takerday_fee/` |
+| `calibration_week_markets` | Number of markets open at least seven days and their Brier decomposition one day before the close | `data/export/price_series_v1.parquet`, `data/export/price_series_rq1.parquet` |
+| `maker_rebate_correctors` | Spread of the modeled maker rebate over the accounts that close episodes; their taker share of own volume | `data/parquet/asar/s8_makerday_fee/`, `data/export/rq2_v2_rebates.parquet` |
+| `corrector_overlap` | Accounts that close episodes on both exchanges and the episodes they close | `data/export/rq2_v1_wallets.parquet`, `data/export/rq2_v2_wallets.parquet` |
+| `correctors_by_role` | Profit before fees, volume and fees of those accounts as takers and as makers, against all accounts | `data/parquet/asar/s1_wallet/`, `data/export/rq2_v2_rebates.parquet` |
+| `episode_frequency` | Closed episodes per day and per active family-day, by category | `data/export/episode_dynamics_v1.json`, `data/export/episode_dynamics_v2.json` |
 
 ## Tests
 
