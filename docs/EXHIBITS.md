@@ -58,12 +58,22 @@ totals of Fig. 4, which it sums from a per-account table.
 The before-fee concentration of profit on V2 is the field `gross_pnl_gini_positive` of `scripts/28_v2_platform.py`;
 the tracked `docs/v2_platform.json` predates that field and holds the after-fee value only.
 
-Three statistics are aggregations of the files above for which there is no separate script: the share of
-the V2 accounts that correct prices which were already doing so on V1, and of the episodes they close, from
-the files of `scripts/47_negrisk_correction.py` for the two generations; the split of the fee-rate ratio
-between the smallest and the largest traders into a price factor and a category factor, from the per-taker
-daily table of `scripts/65_taker_rebate_replay.py`; and the date on which the sports rate changed within
-existing markets, from the same table.
+Some statistics quoted in the text were computed directly from the files named below and have no dedicated
+script yet:
+
+- the share of the V2 accounts that correct prices which were already doing so on V1, and of the episodes they
+  close, from the files of `scripts/47_negrisk_correction.py` for the two generations;
+- how the modeled maker rebate is distributed among those accounts, from `data/export/rq2_v2_rebates.parquet`
+  and the per-account fees in `data/parquet/asar/s1_wallet/`, and their share of the taker fees paid in families;
+- calibration restricted to markets open at least seven days, from `data/export/price_series_v1.parquet` and
+  `data/export/price_series_rq1.parquet` with `fee_calibration.brier_decomposition`;
+- the number of episodes per day, per family and by category, and the slope of correction time on volume by
+  calendar month and year, from the episode files of `scripts/51_episode_dynamics.py`;
+- the markets that change fee status only at the migration between the two exchanges, and the share of V1
+  trading that carried a fee in early 2026, from the two trade records;
+- the split of the fee-rate ratio between the smallest and the largest traders into a price factor and a
+  category factor, from `data/parquet/asar/s9_takerday_fee/`, and the date on which the sports rate changed
+  within existing markets, from `data/parquet/asar/s8_fee_totals/`.
 
 ## Tests
 
