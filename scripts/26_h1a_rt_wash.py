@@ -29,7 +29,7 @@ import duckdb
 import polars as pl
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "docs/atlas_2026-08-30/scripts/atlasA"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/atlas/atlasA"))
 from intellifi.fills import TAPE_V2_DIR  # noqa: E402
 from intellifi import config as _cfg  # noqa: E402
 import feeclass  # _TENNIS / _ESPORT slug regexes  # noqa: E402

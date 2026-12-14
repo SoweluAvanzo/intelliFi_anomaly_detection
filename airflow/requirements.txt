@@ -1,6 +1,6 @@
 # Airflow runs in its OWN isolated environment, never the project .venv.
 # Reason: Airflow pins an old pyarrow; the analysis stack needs pyarrow>=24 to read
-# the parquet store (CLAUDE.md). Installing Airflow into .venv would break reads.
+# the parquet store (project notes). Installing Airflow into .venv would break reads.
 #
 # Install with the official constraints file (see airflow/setup.sh), e.g.:
 #   AIRFLOW_VERSION=2.10.5 ; PYV=3.12

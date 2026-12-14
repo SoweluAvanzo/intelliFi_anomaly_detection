@@ -32,7 +32,7 @@ capability the project lacked.
 ## Install (isolated — never into the analysis venv)
 
 Airflow pins an old `pyarrow`; the analysis stack needs `pyarrow>=24` to read the
-parquet store (CLAUDE.md). So Airflow gets its **own** venv and the DAGs shell out to
+parquet store (project notes). So Airflow gets its **own** venv and the DAGs shell out to
 the project `.venv`:
 
 ```bash
@@ -70,10 +70,10 @@ rate-limited, geo-sensitive endpoints:
 - **`preflight` fails the run before any fetch** unless the Polymarket APIs resolve from
   this host *and* no IP-penalty cooldown is active. On a geo-blocked network the DAG
   stops here by design — run collection from a network where Polymarket resolves (set
-  `INTELLIFI_DATA_DIR` there and rsync the parquet back, per CLAUDE.md).
+  `INTELLIFI_DATA_DIR` there and rsync the parquet back, per the project notes).
 - the on-chain crawl (`03`) sits behind **`IPPenaltySensor`** and uses **`retries=0`**:
   Airflow must never auto-retry a fetch into a warm IP, which would re-arm the per-IP
-  Etherscan/Polygonscan penalty ("silence, not retries" — CLAUDE.md). The sensor waits
+  Etherscan/Polygonscan penalty ("silence, not retries" — project notes). The sensor waits
   out an active cooldown in `reschedule` mode instead of hammering it.
 
 ```bash

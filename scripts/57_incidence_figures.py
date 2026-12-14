@@ -2,7 +2,7 @@
 """Trader-level fee-incidence figures (the paper's primary contribution).
 
 Reads ONLY docs/fee_incidence_platform.json (produced by scripts/49_fee_incidence.py; both scopes +
-concentration + 500-pt Lorenz). No hardcoded series, no scratchpad intermediates. Writes PNGs to
+concentration + 500-pt Lorenz). No hardcoded series, no ad hoc intermediates. Writes PNGs to
 docs/paper/v1v2_results_outline/figures_incidence/ (new folder; existing figures untouched)."""
 from __future__ import annotations
 import json

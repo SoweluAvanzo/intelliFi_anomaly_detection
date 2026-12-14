@@ -6,7 +6,7 @@ Runs intellifi.incidence.compute on BOTH scopes:
   * negRisk only (data/parquet/negrisk_v2/fills.parquet)
 and writes the figure-ready docs/fee_incidence_platform.json (both scopes: overall, by trader-size decile,
 by price region, top-1%/10% fee concentration, 500-pt fee Lorenz), plus the whole-platform CSVs under
-data/export/. scripts/57 consumes the JSON (no hardcoded series, no scratchpad intermediates).
+data/export/. scripts/57 consumes the JSON (no hardcoded series, no ad hoc intermediates).
 
 MEMORY-SAFE: the library uses a plain GROUP BY (no window dedup), so memory stays ~1GB even over the 47G
 tape. Still launch inside a scope as a belt:

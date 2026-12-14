@@ -102,5 +102,3 @@ airflow/home/
 airflow/logs/
 airflow/**/__pycache__/
 
-# Local development notes (not part of the replication artifact)
-CLAUDE.md

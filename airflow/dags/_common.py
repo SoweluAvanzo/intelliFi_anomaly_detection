@@ -50,7 +50,7 @@ __all__ = [
 REPO = Path(os.environ.get("INTELLIFI_REPO", str(Path(__file__).resolve().parents[2])))
 PY = os.environ.get("INTELLIFI_PY", str(REPO / ".venv" / "bin" / "python"))
 PENALTY_MARKER = REPO / "data" / "logs" / ".ip_penalty"
-# Mirrors Polygonscan.penalty_active default (CLAUDE.md): a poisoned IP needs ~45 min silence.
+# Mirrors Polygonscan.penalty_active default (project notes): a poisoned IP needs ~45 min silence.
 PENALTY_COOLDOWN_S = int(os.environ.get("INTELLIFI_PENALTY_COOLDOWN_S", "2700"))
 
 START = pendulum.datetime(2026, 1, 1, tz="UTC")
@@ -101,7 +101,7 @@ def _penalty_minutes_remaining() -> float:
 class IPPenaltySensor(BaseSensorOperator):
     """Hold a crawl task while the shared ``.ip_penalty`` marker is warm.
 
-    CLAUDE.md is explicit that a poisoned Etherscan/Polygonscan IP "needs silence,
+    The project notes are explicit that a poisoned Etherscan/Polygonscan IP "needs silence,
     not retries": relaunching onto a warm IP re-arms the per-IP penalty for ~45 min.
     So every on-chain crawl task sits behind this sensor (and sets ``retries=0``) —
     Airflow must never auto-retry a fetch into a penalty window. Uses only the marker
@@ -141,7 +141,7 @@ def collection_preflight(**_context) -> None:
     """Fail the collection DAG BEFORE any fetch unless it is safe to collect.
 
     Two gates: (1) no warm IP-penalty marker; (2) the Polymarket public APIs actually
-    resolve from this host (they return nothing on a geo-blocked network — CLAUDE.md).
+    resolve from this host (they return nothing on a geo-blocked network — project notes).
     Raising here stops the DAG at the first task, so no fetch runs on a blocked network
     or a poisoned IP.
     """

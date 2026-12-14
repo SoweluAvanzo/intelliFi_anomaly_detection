@@ -322,7 +322,7 @@ outputs follow "the producing script is the unit of correctness.") What each one
 - **`fills/`, `fills_reconciliation/`** — the Dune 5-market on-chain fill prototype and its
   four-invariant reconciliation — `scripts/08_fetch_fills_dune.py`.
 - **`atlas/`, `atlas_v2/`** — intermediates for the three archive **atlas** analyses (archive-wide studies of the fee rollout, wash/negRisk bounds, and minting/convergence) —
-  `docs/atlas_2026-08-30/scripts/atlas{A,B,C}/`.
+  `scripts/atlas/atlas{A,B,C}/`.
 - **`tape_v2_gate/`** — the cohort-gate subset of the v2 tape — `scripts/11_gate_v2_cohort.py`.
 - **`_ctf_v2_shards/`** — condition-registry shards merged into `ctf_v2_conditions.parquet` (§4) —
   `scripts/13_merge_verify_ctf_v2.py`.

@@ -388,3 +388,66 @@ def replay_tiers(con, store, out_dir, window_days: int = TIER_WINDOW_DAYS, pool_
     pm.sort_values("fees", ascending=False).to_csv(out_dir / "rebate_tier_replay_makers.csv", index=False)
     g.to_csv(out_dir / "rebate_tier_replay_groups.csv", index=False)
     return rep
+
+
+# --- taker rebate tiers of the sample period (replay) --------------------------------------------------------------
+# The venue's Taker Rebate Program went live on 28 May 2026 (docs.polymarket.com/programs/taker-rebates; one secondary
+# source says 29 May). A taker receives a percentage of the taker fees it pays, set by its 30-day weighted taker
+# volume; rebates are paid daily; a tier's rate applies only to later trades; trades in markets with a 0% taker fee earn
+# no weighted volume and no rebate. The schedule below is the one in force until the change of 20 Nov 2026
+# (docs.polymarket.com/programs/fee-and-rebate-changes-november-2026 removed the two lowest tiers and the category
+# multipliers). Thresholds, rates and category weights of the old schedule are as printed by the venue's
+# Chinese-language page docs.polymarket.com/cn/programs/taker-rebates, which on 2026-12-14 still showed the rules that
+# preceded the change (seven levels from none to Obsidian; wV = trade size x (1 - entry price) x category weight x
+# bonuses; geopolitics weight 0); three third-party articles dated 22 May, 2 Jun and 17 Nov 2026 print the same table.
+# The official pages were read through search summaries, the host being unreachable from this network, and no
+# Internet Archive copy of the taker page was read. The "bonuses" factor and the one-time level-up bonuses are not
+# modeled.
+TAKER_TIERS = ((2_000.0, 0.03), (20_000.0, 0.08), (200_000.0, 0.18), (1_000_000.0, 0.32),
+               (4_000_000.0, 0.44), (10_000_000.0, 0.50))
+TAKER_PROGRAM_START_DAY = 20601        # 2026-05-28, in days since 1970-01-01 UTC
+# category multipliers on weighted volume before the November change; they equal the category fee rate over 3%
+TAKER_MULT = {"sports": 1.0, "c4": 1.3, "c5": 1.7, "crypto": 2.3}
+TAKER_LEVEL_UP_BONUS = {2_000.0: 10.0, 20_000.0: 50.0}   # one-time bonuses listed by some secondary sources
+
+
+def taker_tier_rate(wv30: float) -> float:
+    """Taker rebate percentage for a trailing 30-day weighted taker volume (schedule of 28 May - 20 Nov 2026)."""
+    rate = 0.0
+    for floor_, r in TAKER_TIERS:
+        if wv30 >= floor_:
+            rate = r
+    return rate
+
+
+def taker_tier_rate_sql(col: str) -> str:
+    parts = " ".join(f"WHEN {col} >= {f:.1f} THEN {r}" for f, r in reversed(TAKER_TIERS))
+    return f"CAST(CASE {parts} ELSE 0.0 END AS DOUBLE)"
+
+
+def taker_class_sql(fee_rate: str, rho: str) -> str:
+    """Category class of a token from the static map: sports, crypto, the 4% and 5% classes, exempt, unknown."""
+    return (f"CASE WHEN {fee_rate} IS NULL THEN 'unknown' WHEN {fee_rate} = 0.07 THEN 'crypto' "
+            f"WHEN {fee_rate} = {SPORTS_CLASS[0]} AND {rho} = {SPORTS_CLASS[1]} THEN 'sports' "
+            f"WHEN {fee_rate} = 0.04 THEN 'c4' WHEN {fee_rate} = 0.0 THEN 'exempt' ELSE 'c5' END")
+
+
+def apply_taker_tiers(con, src: str = "td", dst: str = "tt", vol_col: str = "wvw", window_days: int = TIER_WINDOW_DAYS,
+                      include_today: bool = False, history_from: int | None = None,
+                      start_day: int = TAKER_PROGRAM_START_DAY) -> None:
+    """Table `src` (wallet, day_idx, fee, <vol_col>, ...) -> table `dst` with the trailing weighted volume `v30`, the
+    tier `rate` and the `rebate` = rate x fees paid that day, for days from `start_day`.
+
+    The window is the `window_days` days before the day (`include_today` adds the day itself). `history_from` drops
+    volume traded before that day from the window (the case in which tiers start from zero at launch)."""
+    hi = "CURRENT ROW" if include_today else "1 PRECEDING"
+    lo = window_days - 1 if include_today else window_days
+    vol = vol_col if history_from is None else f"CASE WHEN day_idx >= {int(history_from)} THEN {vol_col} ELSE 0 END"
+    con.execute(f"""CREATE OR REPLACE TABLE {dst} AS
+        WITH w AS (
+          SELECT *, COALESCE(sum({vol}) OVER (PARTITION BY wallet ORDER BY day_idx
+                                              RANGE BETWEEN {lo} PRECEDING AND {hi}), 0) v30
+          FROM {src})
+        SELECT *, CASE WHEN day_idx >= {int(start_day)} THEN {taker_tier_rate_sql('v30')} ELSE 0.0 END rate,
+               CASE WHEN day_idx >= {int(start_day)} THEN {taker_tier_rate_sql('v30')} * fee ELSE 0.0 END rebate
+        FROM w""")

@@ -1,0 +1,1795 @@
+{
+ "inputs": {
+  "platform_fees": 153035726.32694,
+  "alpha": 0.75,
+  "high": 0.05,
+  "low": 0.02,
+  "gaps_rounded_to_1e-9": false,
+  "min_cand": 3,
+  "stale_s": 172800,
+  "span_days": 125.24211805555555
+ },
+ "all_negrisk_taker_trades": {
+  "n": 21594924,
+  "usdc": 1722716541.3603911,
+  "fee": 24268427.49496,
+  "families": 38009,
+  "fee_pct_of_platform_fees": 15.85801438489847
+ },
+ "internal_consistency": {
+  "scored": true,
+  "narrowing": true,
+  "widening": true,
+  "closed": true,
+  "openers": true,
+  "gap_change_matches_the_stored_sums": true,
+  "capital_at_risk_not_negative": true,
+  "exempt_within_narrowing_in_episode": true
+ },
+ "reconciliation": {
+  "trades": {
+   "this_run": 21594924.0,
+   "reference": 21594924.0
+  },
+  "volume": {
+   "this_run": 1722716541.3603911,
+   "reference": 1722716541.3603911
+  },
+  "fees": {
+   "this_run": 24268427.49496,
+   "reference": 24268427.49496
+  },
+  "pnl": {
+   "this_run": -28169192.012355976,
+   "reference": -28169192.012355976
+  },
+  "scored_trades": {
+   "this_run": 17137330.0,
+   "reference": 17137330.0
+  },
+  "corrective_trades": {
+   "this_run": 5574356.0,
+   "reference": 5574356.0
+  },
+  "anti_corrective_trades": {
+   "this_run": 5875962.0,
+   "reference": 5875962.0
+  },
+  "episodes_closed": {
+   "this_run": 210993.0,
+   "reference": 210993.0
+  },
+  "episode_closers": {
+   "this_run": 31487.0,
+   "reference": 31487.0
+  },
+  "exempt_trades": {
+   "this_run": 2368994.0,
+   "reference": 2368994.0
+  },
+  "exempt_volume": {
+   "this_run": 42613087.523200005,
+   "reference": 42613087.52359896
+  },
+  "exempt_fees": {
+   "this_run": 860682.06199,
+   "reference": 860682.0619895284
+  },
+  "exempt_pnl": {
+   "this_run": 1056473.40735,
+   "reference": 1056473.4073521364
+  },
+  "anti_corrective_fees": {
+   "this_run": 9729962.12068,
+   "reference": 9729962.12068038
+  }
+ },
+ "reconciles": true,
+ "totals": {
+  "trades": 21594924,
+  "volume": 1722716541.3603911,
+  "fees": 24268427.49496,
+  "pnl": -28169192.012355976,
+  "scored_trades": 17137330,
+  "corrective_trades": 5574356,
+  "anti_corrective_trades": 5875962,
+  "episodes_closed": 210993,
+  "episode_closers": 31487,
+  "exempt_trades": 2368994,
+  "exempt_volume": 42613087.523200005,
+  "exempt_fees": 860682.06199,
+  "exempt_pnl": 1056473.40735,
+  "anti_corrective_fees": 9729962.12068
+ },
+ "openings": {
+  "n": 226415,
+  "closed": 210993,
+  "never_closed": 15422,
+  "opened_while_sum_undefined_before": 13169,
+  "families_with_an_opening": 23624,
+  "per_day": 1807.8183562782422,
+  "volume_usd": {
+   "p10": 0.853604,
+   "p25": 1.38,
+   "p50": 4.35,
+   "p75": 13.119993000000001,
+   "p90": 49.999997,
+   "p99": 600.0
+  },
+  "capital_at_risk_plus_fee_usd": {
+   "p10": 1.0254889999999999,
+   "p25": 1.9406245,
+   "p50": 5.12541,
+   "p75": 17.270829,
+   "p90": 59.94179,
+   "p99": 711.2618001999972
+  },
+  "below_0.1_usd_pct": 1.3091005454585607,
+  "below_1_usd_pct": 7.040611266921361,
+  "below_5_usd_pct": 48.20793675330698,
+  "below_10_usd_pct": 64.12561005233752,
+  "below_100_usd_pct": 93.18243049267937,
+  "gap_added_by_the_opening_trade": {
+   "p10": 0.010000000000000009,
+   "p25": 0.024320952865437062,
+   "p50": 0.0448557244650547,
+   "p75": 0.07000000000000006,
+   "p90": 0.12,
+   "p99": 0.39999997034978035
+  },
+  "gap_before_the_opening_trade": {
+   "p10": 0.004983930937762504,
+   "p25": 0.011489401402788924,
+   "p50": 0.024054887317846885,
+   "p75": 0.03998543392218029,
+   "p90": 0.04600637524012641,
+   "p99": 0.0499998873517848
+  },
+  "all": {
+   "n": 226415,
+   "volume": 10093933.264958002,
+   "capital_at_risk": 12437952.987138,
+   "fees_paid": 155389.14323,
+   "profit_to_resolution": -464996.59326099994,
+   "profit_to_resolution_pct_of_volume": -4.6066937541114665,
+   "loss_against_next_trade_in_token": 511203.6600833882,
+   "loss_against_next_trade_pct_of_volume": 5.092516208378279,
+   "n_with_next_trade": 221055
+  },
+  "at_risk_below_5_usd": {
+   "n": 109150,
+   "volume": 261115.882588,
+   "capital_at_risk": 224145.114388,
+   "fees_paid": 5927.25101,
+   "profit_to_resolution": -6397.446063000001,
+   "profit_to_resolution_pct_of_volume": -2.4500409548407935,
+   "loss_against_next_trade_in_token": 5628.074818604162,
+   "loss_against_next_trade_pct_of_volume": 2.2165187706652625,
+   "n_with_next_trade": 105713
+  },
+  "fees_waived_per_episode_usd": {
+   "p10": 0.0503,
+   "p25": 0.17839,
+   "p50": 0.59965,
+   "p75": 1.848605,
+   "p90": 5.088774000000002,
+   "p99": 36.371543199999905
+  },
+  "episodes_with_a_waiver": 222136
+ },
+ "leverage": {
+  "fees_waived_total": 860682.0619900004,
+  "opening_capital_at_risk_plus_fee_total": 12593342.130368,
+  "by_cost_of_the_opening_trade": {
+   "below_0.1_usd": {
+    "episodes": 2964,
+    "opening_cost": 108.96313,
+    "fees_waived": 5630.387850000002,
+    "fees_waived_pct_of_total": 0.6541774365532689
+   },
+   "0.1_to_1_usd": {
+    "episodes": 12977,
+    "opening_cost": 7132.3047129999995,
+    "fees_waived": 24397.064499999986,
+    "fees_waived_pct_of_total": 2.8346198413373505
+   },
+   "1_to_5_usd": {
+    "episodes": 93209,
+    "opening_cost": 222831.097555,
+    "fees_waived": 299267.06153999997,
+    "fees_waived_pct_of_total": 34.770918874277285
+   },
+   "5_to_10_usd": {
+    "episodes": 36040,
+    "opening_cost": 248402.45976499998,
+    "fees_waived": 110163.314,
+    "fees_waived_pct_of_total": 12.799536421764056
+   },
+   "10_to_100_usd": {
+    "episodes": 65789,
+    "opening_cost": 1962272.241211,
+    "fees_waived": 297485.9202200003,
+    "fees_waived_pct_of_total": 34.563973545838415
+   },
+   "100_usd_or_more": {
+    "episodes": 15436,
+    "opening_cost": 10152595.063994002,
+    "fees_waived": 123738.31388000006,
+    "fees_waived_pct_of_total": 14.376773880229617
+   }
+  },
+  "episodes_waiving_more_than_the_opening_cost": {
+   "episodes": 33757,
+   "pct_of_episodes": 14.90934787889495,
+   "opening_cost": 102129.721378,
+   "fees_waived": 577410.7923500002,
+   "fees_waived_pct_of_total": 67.08758295891018
+  },
+  "waived_to_the_account_that_opened_the_gap": {
+   "trades": 134488,
+   "fees": 52325.41005,
+   "pct_of_total": 6.079528360219032,
+   "fees_within_60s": 25397.73387,
+   "fees_within_600s": 35273.788239999994
+  },
+  "seconds_from_opening_to_exempt_trade_fee_weighted": {
+   "p10": 1.0,
+   "p25": 36.0,
+   "p50": 1064.0,
+   "p75": 25666.0,
+   "p90": 100174.0,
+   "p99": 459181.0
+  }
+ },
+ "waived_by_size_of_the_narrowing": {
+  "up_to_1e-09": {
+   "trades": 30133,
+   "volume": 2800470.792323,
+   "fees_waived": 74282.46820999999,
+   "fees_waived_pct_of_total": 8.630651374126472
+  },
+  "1e-09_to_1e-06": {
+   "trades": 477826,
+   "volume": 3498590.2741520004,
+   "fees_waived": 86788.53399,
+   "fees_waived_pct_of_total": 10.083692669199417
+  },
+  "1e-06_to_0.0001": {
+   "trades": 9261,
+   "volume": 501935.59373799997,
+   "fees_waived": 6591.82511,
+   "fees_waived_pct_of_total": 0.7658838729319989
+  },
+  "0.0001_to_0.001": {
+   "trades": 144016,
+   "volume": 4204175.7315,
+   "fees_waived": 94532.63067,
+   "fees_waived_pct_of_total": 10.983455429689013
+  },
+  "0.001_to_0.01": {
+   "trades": 540310,
+   "volume": 9641374.782808,
+   "fees_waived": 181981.09221,
+   "fees_waived_pct_of_total": 21.143823049970152
+  },
+  "above_0.01": {
+   "trades": 1167448,
+   "volume": 21966540.348679,
+   "fees_waived": 416505.5118,
+   "fees_waived_pct_of_total": 48.39249360408295
+  }
+ },
+ "single_trade_gap_moves": {
+  "widens_by_0.02_or_more": {
+   "n": 852723,
+   "capital_at_risk_plus_fee_usd": {
+    "p10": 1.03,
+    "p25": 1.9660245,
+    "p50": 5.0764000000000005,
+    "p75": 15.50496,
+    "p90": 51.92555200000001,
+    "p99": 566.9865876000041
+   },
+   "below_0.1_usd_pct": 0.7863045795645245,
+   "below_1_usd_pct": 5.975211176431268,
+   "below_5_usd_pct": 48.88938142867027,
+   "below_10_usd_pct": 65.41549835057809,
+   "below_100_usd_pct": 93.90048116445786,
+   "at_risk_below_5_usd": {
+    "n": 416891,
+    "volume": 1059704.0861129998,
+    "capital_at_risk": 870295.018653,
+    "fees_paid": 23860.14698,
+    "profit_to_resolution": -39445.399242,
+    "profit_to_resolution_pct_of_volume": -3.722303212653065,
+    "loss_against_next_trade_in_token": 32129.915790120445,
+    "loss_against_next_trade_pct_of_volume": 3.1314132984762306,
+    "n_with_next_trade": 412596,
+    "per_day": 3328.6805307386553,
+    "accounts": 40016,
+    "families": 19421,
+    "families_pct_of_scored_families": 84.32181312955888,
+    "family_fees_in_families_with_1_or_more_pct": 96.39011056533616,
+    "family_fees_in_families_with_10_or_more_pct": 60.20466122724399,
+    "family_fees_in_families_with_100_or_more_pct": 4.716605580842497
+   }
+  },
+  "widens_by_0.05_or_more": {
+   "n": 267313,
+   "capital_at_risk_plus_fee_usd": {
+    "p10": 1.030989,
+    "p25": 2.0746890000000002,
+    "p50": 5.31649,
+    "p75": 17.95099,
+    "p90": 57.01405440000001,
+    "p99": 562.888599200002
+   },
+   "below_0.1_usd_pct": 0.9176508437674187,
+   "below_1_usd_pct": 5.519746514385758,
+   "below_5_usd_pct": 45.756472749174186,
+   "below_10_usd_pct": 62.64566257533304,
+   "below_100_usd_pct": 93.59103373199208,
+   "at_risk_below_5_usd": {
+    "n": 122313,
+    "volume": 367273.895807,
+    "capital_at_risk": 263371.308817,
+    "fees_paid": 6561.99506,
+    "profit_to_resolution": -16803.93822,
+    "profit_to_resolution_pct_of_volume": -4.575315156302412,
+    "loss_against_next_trade_in_token": 14251.997075647654,
+    "loss_against_next_trade_pct_of_volume": 4.185907120350201,
+    "n_with_next_trade": 119679,
+    "per_day": 976.6123561224329,
+    "accounts": 20026,
+    "families": 17587,
+    "families_pct_of_scored_families": 76.35897881208753,
+    "family_fees_in_families_with_1_or_more_pct": 72.10993962049805,
+    "family_fees_in_families_with_10_or_more_pct": 15.572268659742521,
+    "family_fees_in_families_with_100_or_more_pct": 0.0025260470631124007
+   }
+  },
+  "widens_by_0.1_or_more": {
+   "n": 93127,
+   "capital_at_risk_plus_fee_usd": {
+    "p10": 1.026489,
+    "p25": 2.3055499999999984,
+    "p50": 6.12,
+    "p75": 20.501973999999997,
+    "p90": 70.88714080000007,
+    "p99": 708.7765826000091
+   },
+   "below_0.1_usd_pct": 1.2960795472848905,
+   "below_1_usd_pct": 5.8468542957466685,
+   "below_5_usd_pct": 43.26564798608352,
+   "below_10_usd_pct": 59.75173687544966,
+   "below_100_usd_pct": 92.44365221686515,
+   "at_risk_below_5_usd": {
+    "n": 40292,
+    "volume": 160282.392932,
+    "capital_at_risk": 88425.929022,
+    "fees_paid": 1907.82961,
+    "profit_to_resolution": -8094.542724000001,
+    "profit_to_resolution_pct_of_volume": -5.050175865189461,
+    "loss_against_next_trade_in_token": 6100.440935883176,
+    "loss_against_next_trade_pct_of_volume": 4.399131439031926,
+    "n_with_next_trade": 38588,
+    "per_day": 321.71286006299465,
+    "accounts": 10316,
+    "families": 14052,
+    "families_pct_of_scored_families": 61.01076762764849,
+    "family_fees_in_families_with_1_or_more_pct": 48.80701222421547,
+    "family_fees_in_families_with_10_or_more_pct": 1.5960549587336688,
+    "family_fees_in_families_with_100_or_more_pct": 0.0
+   }
+  }
+ },
+ "exposure": {
+  "note": "fees of trades the rule does not exempt, by the size of the fee; a trade is exposed if its fee exceeds what opening a gap costs. Assumes a gap can be opened before any trade at that cost; the record cannot confirm this trade by trade because the order book is not on-chain.",
+  "not_exempt_with_sum_defined": {
+   "fee_above_0_usd": {
+    "fees_in_families_with_1_or_more_small_5c_moves": 15713982.29793,
+    "fees_in_families_with_10_or_more_small_5c_moves": 3345841.29203,
+    "pct_of_platform_fees_in_families_with_1_or_more": 10.268178990021726,
+    "pct_of_platform_fees_in_families_with_10_or_more": 2.186313857773358,
+    "trades": 14577840,
+    "accounts": 415355,
+    "fees": 18883102.361700002,
+    "fees_net_of_that_cost": 18883102.361700002,
+    "pct_of_platform_fees": 12.339015741565355,
+    "pct_of_family_fees": 77.80933628938915
+   },
+   "fee_above_0.01_usd": {
+    "fees_in_families_with_1_or_more_small_5c_moves": 15708604.253430001,
+    "fees_in_families_with_10_or_more_small_5c_moves": 3343332.46375,
+    "pct_of_platform_fees_in_families_with_1_or_more": 10.264664748851327,
+    "pct_of_platform_fees_in_families_with_10_or_more": 2.1846744835303524,
+    "trades": 12320527,
+    "accounts": 398237,
+    "fees": 18876692.642509997,
+    "fees_net_of_that_cost": 18753487.37251,
+    "pct_of_platform_fees": 12.334827360627225,
+    "pct_of_family_fees": 77.78292452788817
+   },
+   "fee_above_0.1_usd": {
+    "fees_in_families_with_1_or_more_small_5c_moves": 15476445.95582,
+    "fees_in_families_with_10_or_more_small_5c_moves": 3253511.25896,
+    "pct_of_platform_fees_in_families_with_1_or_more": 10.112962722676063,
+    "pct_of_platform_fees_in_families_with_10_or_more": 2.1259815188574436,
+    "trades": 6495794,
+    "accounts": 290380,
+    "fees": 18611124.14234,
+    "fees_net_of_that_cost": 17961544.74234,
+    "pct_of_platform_fees": 12.161293698557595,
+    "pct_of_family_fees": 76.68862824426967
+   },
+   "fee_above_1_usd": {
+    "fees_in_families_with_1_or_more_small_5c_moves": 14110127.017579999,
+    "fees_in_families_with_10_or_more_small_5c_moves": 2808999.11209,
+    "pct_of_platform_fees_in_families_with_1_or_more": 9.220152284856434,
+    "pct_of_platform_fees_in_families_with_10_or_more": 1.8355185285878644,
+    "trades": 1537612,
+    "accounts": 107119,
+    "fees": 17030346.68019,
+    "fees_net_of_that_cost": 15492734.68019,
+    "pct_of_platform_fees": 11.12834701343331,
+    "pct_of_family_fees": 70.17490805173436
+   },
+   "fee_above_5_usd": {
+    "fees_in_families_with_1_or_more_small_5c_moves": 12080765.81336,
+    "fees_in_families_with_10_or_more_small_5c_moves": 2301272.33262,
+    "pct_of_platform_fees_in_families_with_1_or_more": 7.894082057382527,
+    "pct_of_platform_fees_in_families_with_10_or_more": 1.5037484304179043,
+    "trades": 401660,
+    "accounts": 36070,
+    "fees": 14606854.89028,
+    "fees_net_of_that_cost": 12598554.89028,
+    "pct_of_platform_fees": 9.544735233310451,
+    "pct_of_family_fees": 60.18871594920402
+   },
+   "fee_above_10_usd": {
+    "fees_in_families_with_1_or_more_small_5c_moves": 10994043.160459999,
+    "fees_in_families_with_10_or_more_small_5c_moves": 2063066.12316,
+    "pct_of_platform_fees_in_families_with_1_or_more": 7.183971628280264,
+    "pct_of_platform_fees_in_families_with_10_or_more": 1.3480944434847455,
+    "trades": 214539,
+    "accounts": 21130,
+    "fees": 13299585.39749,
+    "fees_net_of_that_cost": 11154195.397489998,
+    "pct_of_platform_fees": 8.690510194382485,
+    "pct_of_family_fees": 54.80200725923434
+   },
+   "fee_above_50_usd": {
+    "fees_in_families_with_1_or_more_small_5c_moves": 8162882.56332,
+    "fees_in_families_with_10_or_more_small_5c_moves": 1487201.27309,
+    "pct_of_platform_fees_in_families_with_1_or_more": 5.333971850390746,
+    "pct_of_platform_fees_in_families_with_10_or_more": 0.9718000553104816,
+    "trades": 41495,
+    "accounts": 5193,
+    "fees": 9821677.55147,
+    "fees_net_of_that_cost": 7746927.55147,
+    "pct_of_platform_fees": 6.417898478481635,
+    "pct_of_family_fees": 40.4710093124482
+   },
+   "fee_above_100_usd": {
+    "fees_in_families_with_1_or_more_small_5c_moves": 6978702.12612,
+    "fees_in_families_with_10_or_more_small_5c_moves": 1255096.26455,
+    "pct_of_platform_fees_in_families_with_1_or_more": 4.5601783933844,
+    "pct_of_platform_fees_in_families_with_10_or_more": 0.8201328504617658,
+    "trades": 20259,
+    "accounts": 2717,
+    "fees": 8350955.1604700005,
+    "fees_net_of_that_cost": 6325055.16047,
+    "pct_of_platform_fees": 5.456866419955639,
+    "pct_of_family_fees": 34.410779858745705
+   },
+   "fee_above_1000_usd": {
+    "fees_in_families_with_1_or_more_small_5c_moves": 3187566.1530299997,
+    "fees_in_families_with_10_or_more_small_5c_moves": 587804.1304200001,
+    "pct_of_platform_fees_in_families_with_1_or_more": 2.082890204487414,
+    "pct_of_platform_fees_in_families_with_10_or_more": 0.3840960176607628,
+    "trades": 1652,
+    "accounts": 271,
+    "fees": 3710640.6586700003,
+    "fees_net_of_that_cost": 2058640.6586699998,
+    "pct_of_platform_fees": 2.4246891544414417,
+    "pct_of_family_fees": 15.289992149020023
+   }
+  },
+  "not_exempt_all_family_trades": {
+   "fee_above_0_usd": {
+    "fees_in_families_with_1_or_more_small_5c_moves": 16776720.66127,
+    "fees_in_families_with_10_or_more_small_5c_moves": 3469435.63016,
+    "pct_of_platform_fees_in_families_with_1_or_more": 10.962617072453279,
+    "pct_of_platform_fees_in_families_with_10_or_more": 2.267075612623959,
+    "trades": 18978605,
+    "accounts": 488057,
+    "fees": 23407745.43297,
+    "fees_net_of_that_cost": 23407745.43297,
+    "pct_of_platform_fees": 15.295608414314012,
+    "pct_of_family_fees": 96.45349060144608
+   },
+   "fee_above_0.01_usd": {
+    "fees_in_families_with_1_or_more_small_5c_moves": 16770525.982339999,
+    "fees_in_families_with_10_or_more_small_5c_moves": 3466727.66675,
+    "pct_of_platform_fees_in_families_with_1_or_more": 10.95856920789336,
+    "pct_of_platform_fees_in_families_with_10_or_more": 2.265306115085708,
+    "trades": 15989784,
+    "accounts": 468215,
+    "fees": 23399504.0748,
+    "fees_net_of_that_cost": 23239606.2348,
+    "pct_of_platform_fees": 15.290223163191413,
+    "pct_of_family_fees": 96.41953142476802
+   },
+   "fee_above_0.1_usd": {
+    "fees_in_families_with_1_or_more_small_5c_moves": 16490006.70073,
+    "fees_in_families_with_10_or_more_small_5c_moves": 3362192.8925799998,
+    "pct_of_platform_fees_in_families_with_1_or_more": 10.775266074472928,
+    "pct_of_platform_fees_in_families_with_10_or_more": 2.196998683429732,
+    "trades": 8396463,
+    "accounts": 349473,
+    "fees": 23048598.017219998,
+    "fees_net_of_that_cost": 22208951.71722,
+    "pct_of_platform_fees": 15.060926340807377,
+    "pct_of_family_fees": 94.9735948981724
+   },
+   "fee_above_1_usd": {
+    "fees_in_families_with_1_or_more_small_5c_moves": 14908448.358479999,
+    "fees_in_families_with_10_or_more_small_5c_moves": 2870797.05068,
+    "pct_of_platform_fees_in_families_with_1_or_more": 9.741809129346782,
+    "pct_of_platform_fees_in_families_with_10_or_more": 1.875899908853265,
+    "trades": 1978117,
+    "accounts": 137031,
+    "fees": 20999843.84307,
+    "fees_net_of_that_cost": 19021726.84307,
+    "pct_of_platform_fees": 13.722183928611999,
+    "pct_of_family_fees": 86.53153916722125
+   },
+   "fee_above_5_usd": {
+    "fees_in_families_with_1_or_more_small_5c_moves": 12638657.09987,
+    "fees_in_families_with_10_or_more_small_5c_moves": 2335409.8325400003,
+    "pct_of_platform_fees_in_families_with_1_or_more": 8.258631760840752,
+    "pct_of_platform_fees_in_families_with_10_or_more": 1.5260553130912158,
+    "trades": 511837,
+    "accounts": 48096,
+    "fees": 17866930.22868,
+    "fees_net_of_that_cost": 15307745.22868,
+    "pct_of_platform_fees": 11.67500599860567,
+    "pct_of_family_fees": 73.62211759451887
+   },
+   "fee_above_10_usd": {
+    "fees_in_families_with_1_or_more_small_5c_moves": 11445872.251160001,
+    "fees_in_families_with_10_or_more_small_5c_moves": 2085185.6646399999,
+    "pct_of_platform_fees_in_families_with_1_or_more": 7.47921581834261,
+    "pct_of_platform_fees_in_families_with_10_or_more": 1.3625482850882051,
+    "trades": 272038,
+    "accounts": 28497,
+    "fees": 16192074.45413,
+    "fees_net_of_that_cost": 13471694.454130001,
+    "pct_of_platform_fees": 10.580584575093162,
+    "pct_of_family_fees": 66.72074017771743
+   },
+   "fee_above_50_usd": {
+    "fees_in_families_with_1_or_more_small_5c_moves": 8414605.455090001,
+    "fees_in_families_with_10_or_more_small_5c_moves": 1491134.5097500002,
+    "pct_of_platform_fees_in_families_with_1_or_more": 5.498458207800015,
+    "pct_of_platform_fees_in_families_with_10_or_more": 0.9743701980832856,
+    "trades": 52408,
+    "accounts": 7045,
+    "fees": 11761888.885170002,
+    "fees_net_of_that_cost": 9141488.88517,
+    "pct_of_platform_fees": 7.685714419417547,
+    "pct_of_family_fees": 48.46580557233335
+   },
+   "fee_above_100_usd": {
+    "fees_in_families_with_1_or_more_small_5c_moves": 7168090.2305000005,
+    "fees_in_families_with_10_or_more_small_5c_moves": 1256260.88106,
+    "pct_of_platform_fees_in_families_with_1_or_more": 4.683932570873256,
+    "pct_of_platform_fees_in_families_with_10_or_more": 0.820893860023358,
+    "trades": 25268,
+    "accounts": 3698,
+    "fees": 9881095.643469999,
+    "fees_net_of_that_cost": 7354295.64347,
+    "pct_of_platform_fees": 6.456724766581878,
+    "pct_of_family_fees": 40.715846321407014
+   },
+   "fee_above_1000_usd": {
+    "fees_in_families_with_1_or_more_small_5c_moves": 3274194.8027100004,
+    "fees_in_families_with_10_or_more_small_5c_moves": 587804.1304200001,
+    "pct_of_platform_fees_in_families_with_1_or_more": 2.1394970189608724,
+    "pct_of_platform_fees_in_families_with_10_or_more": 0.3840960176607628,
+    "trades": 1805,
+    "accounts": 325,
+    "fees": 4111768.56372,
+    "fees_net_of_that_cost": 2306768.56372,
+    "pct_of_platform_fees": 2.6868030507698353,
+    "pct_of_family_fees": 16.94287182213978
+   }
+  },
+  "cost_reference_points_usd": {
+   "opening_trade": {
+    "p10": 1.0254889999999999,
+    "p25": 1.9406245,
+    "p50": 5.12541,
+    "p75": 17.270829,
+    "p90": 59.94179,
+    "p99": 711.2618001999972
+   },
+   "trade_widening_by_5c_or_more": {
+    "p10": 1.030989,
+    "p25": 2.0746890000000002,
+    "p50": 5.31649,
+    "p75": 17.95099,
+    "p90": 57.01405440000001,
+    "p99": 562.888599200002
+   }
+  }
+ },
+ "guards": {
+  "plain_exemption": {
+   "fees_waived": 860682.06199,
+   "pct_of_plain_exemption": 100.0,
+   "share_to_correctors_pct": 71.85237101144386,
+   "pct_of_correctors_waiver_kept": 100.0,
+   "pct_of_platform_fees": 0.5624059705844568,
+   "accounts": 131437,
+   "correctors": 31487
+  },
+  "cap_1_usd_per_account_per_day": {
+   "fees_waived": 197314.67127000002,
+   "pct_of_plain_exemption": 22.925384411263884,
+   "share_to_correctors_pct": 66.57800627518435,
+   "pct_of_correctors_waiver_kept": 21.242533345921792,
+   "pct_of_platform_fees": 0.1289337307083864,
+   "account_days_at_the_cap": 98702
+  },
+  "cap_10_usd_per_account_per_day": {
+   "fees_waived": 462256.12098999997,
+   "pct_of_plain_exemption": 53.70811608658469,
+   "share_to_correctors_pct": 70.51452677184808,
+   "pct_of_correctors_waiver_kept": 52.7081060282592,
+   "pct_of_platform_fees": 0.3020576515593834,
+   "account_days_at_the_cap": 11763
+  },
+  "cap_100_usd_per_account_per_day": {
+   "fees_waived": 694708.1457400001,
+   "pct_of_plain_exemption": 80.71600146211385,
+   "share_to_correctors_pct": 71.12465437031511,
+   "pct_of_correctors_waiver_kept": 79.89851448649273,
+   "pct_of_platform_fees": 0.4539516114399657,
+   "account_days_at_the_cap": 807
+  },
+  "cap_1000_usd_per_account_per_day": {
+   "fees_waived": 826805.45109,
+   "pct_of_plain_exemption": 96.06398083612046,
+   "share_to_correctors_pct": 71.32146242778106,
+   "pct_of_correctors_waiver_kept": 95.3541755605424,
+   "pct_of_platform_fees": 0.5402695638034498,
+   "account_days_at_the_cap": 42
+  },
+  "one_claim_per_account_family_per_60s": {
+   "fees_waived": 698184.16576,
+   "pct_of_plain_exemption": 81.11986953065046,
+   "share_to_correctors_pct": 69.08264068191406,
+   "pct_of_correctors_waiver_kept": 77.99290016549536,
+   "pct_of_platform_fees": 0.45622298957069973
+  },
+  "one_claim_per_account_family_per_600s": {
+   "fees_waived": 613515.07821,
+   "pct_of_plain_exemption": 71.28242882063553,
+   "share_to_correctors_pct": 67.75854148407858,
+   "pct_of_correctors_waiver_kept": 67.22107207234183,
+   "pct_of_platform_fees": 0.4008966356648698
+  },
+  "one_claim_per_account_family_per_3600s": {
+   "fees_waived": 547402.9401100001,
+   "pct_of_plain_exemption": 63.601062957480366,
+   "share_to_correctors_pct": 65.99274924014985,
+   "pct_of_correctors_waiver_kept": 58.41434235331636,
+   "pct_of_platform_fees": 0.3576961754280489
+  },
+  "gap_open_for_at_least_10s": {
+   "fees_waived": 703720.60938,
+   "pct_of_plain_exemption": 81.76313187623707,
+   "share_to_correctors_pct": 68.11699665046409,
+   "pct_of_correctors_waiver_kept": 77.5125288385828,
+   "pct_of_platform_fees": 0.45984073540880044,
+   "episodes_opened_below_5_usd_still_open_pct": 89.83692166743015
+  },
+  "gap_open_for_at_least_60s": {
+   "fees_waived": 616128.0135299999,
+   "pct_of_plain_exemption": 71.58601773405596,
+   "share_to_correctors_pct": 65.47442735946267,
+   "pct_of_correctors_waiver_kept": 65.23171681189407,
+   "pct_of_platform_fees": 0.4026040378399788,
+   "episodes_opened_below_5_usd_still_open_pct": 77.94869445716904
+  },
+  "gap_open_for_at_least_600s": {
+   "fees_waived": 466703.92773,
+   "pct_of_plain_exemption": 54.22489306340656,
+   "share_to_correctors_pct": 59.876898583049346,
+   "pct_of_correctors_waiver_kept": 45.1873525804343,
+   "pct_of_platform_fees": 0.3049640361316354,
+   "episodes_opened_below_5_usd_still_open_pct": 49.366010077874485
+  },
+  "gap_open_for_at_least_3600s": {
+   "fees_waived": 352289.71268,
+   "pct_of_plain_exemption": 40.931457530956784,
+   "share_to_correctors_pct": 54.1578715110836,
+   "pct_of_correctors_waiver_kept": 30.85160011448852,
+   "pct_of_platform_fees": 0.23020096100134224,
+   "episodes_opened_below_5_usd_still_open_pct": 27.136967475950527
+  },
+  "no_exemption_for_the_opening_account": {
+   "fees_waived": 808356.65194,
+   "pct_of_plain_exemption": 93.92047163978098,
+   "share_to_correctors_pct": 70.68899726607475,
+   "pct_of_correctors_waiver_kept": 92.39978958962284,
+   "pct_of_platform_fees": 0.5282143401032097
+  }
+ },
+ "budget_variants": {
+  "A": {
+   "fees_waived": 566415.618125,
+   "pct_of_plain_exemption": 65.810087503785,
+   "share_to_correctors_pct": 64.2272115406634,
+   "pct_of_correctors_waiver_kept": 58.82615078828742,
+   "pct_of_platform_fees": 0.3701198613681423,
+   "accounts": 126984,
+   "exempt_trades_waived_in_full": 1905261,
+   "exempt_trades_waived_in_part": 248387,
+   "exempt_trades_with_a_fee": 2352679,
+   "top10_pct": 18.12467474499337,
+   "top100_pct": 31.788383834829997,
+   "fees_of_the_trades_that_fund_it": 9729962.12068,
+   "most_it_can_ever_waive": 7297471.5905100005,
+   "most_it_can_ever_waive_pct_of_platform_fees": 4.768475809968677,
+   "never_exceeds_budget_in_any_family": true,
+   "rule": "fees waived are limited to alpha times the fees of the trades that widened the gap on the same side of 1 since the sum was last within LOW"
+  },
+  "B": {
+   "fees_waived": 549393.2916774999,
+   "pct_of_plain_exemption": 63.83231578072358,
+   "share_to_correctors_pct": 64.23130634568179,
+   "pct_of_correctors_waiver_kept": 57.06190306528571,
+   "pct_of_platform_fees": 0.35899675511311385,
+   "accounts": 126963,
+   "exempt_trades_waived_in_full": 1886255,
+   "exempt_trades_waived_in_part": 279024,
+   "exempt_trades_with_a_fee": 2352679,
+   "top10_pct": 18.423097381832253,
+   "top100_pct": 31.71973123441334,
+   "fees_of_the_trades_that_fund_it": 1507280.2541999999,
+   "most_it_can_ever_waive": 1130460.1906499998,
+   "most_it_can_ever_waive_pct_of_platform_fees": 0.738690381509299,
+   "never_exceeds_budget_in_any_family": true,
+   "rule": "fees waived are limited to alpha times the fees of the trade that opened the episode and of the trades that widened the gap while it was open"
+  },
+  "alpha": 0.75,
+  "plain_exemption_most_it_can_ever_waive_pct_of_platform_fees": 15.85801438489847
+ },
+ "examples_cheap_opening_large_waiver": [
+  {
+   "opening_block": 90494393,
+   "opening_log_index": 1052,
+   "opening_volume": 2.0,
+   "opening_price": 0.08,
+   "opening_is_buy": true,
+   "opening_at_risk_plus_fee": 2.092,
+   "sum_before": 1.0469997174065955,
+   "sum_after": 1.0569997174065955,
+   "exempt_trades": 12875,
+   "fees_waived": 16319.07311000003,
+   "seconds_open": 47098.0
+  },
+  {
+   "opening_block": 89830860,
+   "opening_log_index": 238,
+   "opening_volume": 1.0,
+   "opening_price": 0.05,
+   "opening_is_buy": true,
+   "opening_at_risk_plus_fee": 1.0285,
+   "sum_before": null,
+   "sum_after": 1.108999847043874,
+   "exempt_trades": 12202,
+   "fees_waived": 6246.405040000065,
+   "seconds_open": 260513.0
+  },
+  {
+   "opening_block": 89560152,
+   "opening_log_index": 683,
+   "opening_volume": 1.94,
+   "opening_price": 0.002,
+   "opening_is_buy": true,
+   "opening_at_risk_plus_fee": 1.9980799999999999,
+   "sum_before": 1.049303774402585,
+   "sum_after": 1.050303774402585,
+   "exempt_trades": 9124,
+   "fees_waived": 2978.251889999998,
+   "seconds_open": 74267.0
+  },
+  {
+   "opening_block": 89734581,
+   "opening_log_index": 1340,
+   "opening_volume": 1.0,
+   "opening_price": 0.025,
+   "opening_is_buy": true,
+   "opening_at_risk_plus_fee": 1.02925,
+   "sum_before": 1.0499283081706692,
+   "sum_after": 1.0504185042491005,
+   "exempt_trades": 8978,
+   "fees_waived": 2609.445709999983,
+   "seconds_open": 57370.0
+  },
+  {
+   "opening_block": 90288968,
+   "opening_log_index": 1226,
+   "opening_volume": 1.899999,
+   "opening_price": 0.16999993468420124,
+   "opening_is_buy": true,
+   "opening_at_risk_plus_fee": 1.978839,
+   "sum_before": 1.0439998761588563,
+   "sum_after": 1.0539998108430575,
+   "exempt_trades": 2578,
+   "fees_waived": 2184.731279999998,
+   "seconds_open": 6182.0
+  },
+  {
+   "opening_block": 88803561,
+   "opening_log_index": 1748,
+   "opening_volume": 4.849999,
+   "opening_price": 0.18499997043814295,
+   "opening_is_buy": true,
+   "opening_at_risk_plus_fee": 4.969059000000001,
+   "sum_before": 1.0499998757533926,
+   "sum_after": 1.0509998461915355,
+   "exempt_trades": 690,
+   "fees_waived": 2165.5982699999963,
+   "seconds_open": 12633.0
+  },
+  {
+   "opening_block": 89688307,
+   "opening_log_index": 860,
+   "opening_volume": 0.999999,
+   "opening_price": 0.10999990319998838,
+   "opening_is_buy": true,
+   "opening_at_risk_plus_fee": 1.026689,
+   "sum_before": 1.0477296865108265,
+   "sum_after": 1.057729589710815,
+   "exempt_trades": 5793,
+   "fees_waived": 1925.0970499999944,
+   "seconds_open": 44317.0
+  },
+  {
+   "opening_block": 87344367,
+   "opening_log_index": 604,
+   "opening_volume": 0.005,
+   "opening_price": 0.001,
+   "opening_is_buy": false,
+   "opening_at_risk_plus_fee": 4.99514,
+   "sum_before": null,
+   "sum_after": 0.6742999875963628,
+   "exempt_trades": 1215,
+   "fees_waived": 1895.2389599999963,
+   "seconds_open": null
+  },
+  {
+   "opening_block": 89562619,
+   "opening_log_index": 987,
+   "opening_volume": 1.0,
+   "opening_price": 0.16,
+   "opening_is_buy": true,
+   "opening_at_risk_plus_fee": 1.0252,
+   "sum_before": 1.0499998830225212,
+   "sum_after": 1.0599998830225212,
+   "exempt_trades": 4737,
+   "fees_waived": 1777.2396099999903,
+   "seconds_open": 81547.0
+  },
+  {
+   "opening_block": 89537947,
+   "opening_log_index": 1443,
+   "opening_volume": 2.0,
+   "opening_price": 0.012000000120000002,
+   "opening_is_buy": true,
+   "opening_at_risk_plus_fee": 2.05927,
+   "sum_before": null,
+   "sum_after": 1.165406478966179,
+   "exempt_trades": 6338,
+   "fees_waived": 1676.36953999996,
+   "seconds_open": 172020.0
+  }
+ ],
+ "duplicate_log_positions_in_the_trade_table": 0,
+ "independent_recomputation": {
+  "families": 505,
+  "trades": 1002834,
+  "exempt_trades_in_sample": 68810,
+  "openings_in_sample": 5179,
+  "sums_defined_on_the_same_trades": true,
+  "largest_difference_in_a_sum": 8.881784197001252e-16,
+  "flags_from_the_definition_on_the_pass_sums_that_differ": {
+   "opening": 0,
+   "exempt": 0
+  },
+  "flags_from_the_recomputed_sums_that_differ": {
+   "opening": 48,
+   "exempt": 88
+  },
+  "same_in_families_without_a_gap_on_a_threshold": {
+   "opening": 0,
+   "exempt": 0,
+   "trades_compared": 126927
+  },
+  "families_with_a_gap_exactly_on_a_threshold": 410,
+  "trades_with_a_gap_exactly_on_a_threshold": 235682,
+  "agrees": true
+ },
+ "with_gaps_rounded_to_1e-9": {
+  "inputs": {
+   "platform_fees": 153035726.32694,
+   "alpha": 0.75,
+   "high": 0.05,
+   "low": 0.02,
+   "gaps_rounded_to_1e-9": true,
+   "min_cand": 3,
+   "stale_s": 172800,
+   "span_days": 125.24211805555555
+  },
+  "all_negrisk_taker_trades": {
+   "n": 21594924,
+   "usdc": 1722716541.3603911,
+   "fee": 24268427.49496,
+   "families": 38009,
+   "fee_pct_of_platform_fees": 15.85801438489847
+  },
+  "internal_consistency": {
+   "scored": true,
+   "narrowing": true,
+   "widening": true,
+   "closed": true,
+   "openers": true,
+   "gap_change_matches_the_stored_sums": true,
+   "capital_at_risk_not_negative": true,
+   "exempt_within_narrowing_in_episode": true
+  },
+  "reconciles": true,
+  "totals": {
+   "trades": 21594924,
+   "volume": 1722716541.3603911,
+   "fees": 24268427.49496,
+   "pnl": -28169192.012355976,
+   "scored_trades": 17137330,
+   "corrective_trades": 5487985,
+   "anti_corrective_trades": 5789302,
+   "episodes_closed": 208953,
+   "episode_closers": 31225,
+   "exempt_trades": 2343070,
+   "exempt_volume": 40156423.999286,
+   "exempt_fees": 798003.1329099999,
+   "exempt_pnl": 742209.8538190001,
+   "anti_corrective_fees": 9268181.197719999
+  },
+  "openings": {
+   "n": 224319,
+   "closed": 208953,
+   "never_closed": 15366,
+   "opened_while_sum_undefined_before": 13076,
+   "families_with_an_opening": 23611,
+   "per_day": 1791.0827721748958,
+   "volume_usd": {
+    "p10": 0.855,
+    "p25": 1.379998,
+    "p50": 4.3542,
+    "p75": 13.16,
+    "p90": 49.999998,
+    "p99": 599.999999
+   },
+   "capital_at_risk_plus_fee_usd": {
+    "p10": 1.025989,
+    "p25": 1.9407899999999998,
+    "p50": 5.1294189999999995,
+    "p75": 17.34908,
+    "p90": 60.12366840000001,
+    "p99": 713.0810540200097
+   },
+   "below_0.1_usd_pct": 1.3043924054582983,
+   "below_1_usd_pct": 7.0002986817879895,
+   "below_5_usd_pct": 48.13947993705393,
+   "below_10_usd_pct": 64.03603796379264,
+   "below_100_usd_pct": 93.15572911790798,
+   "gap_added_by_the_opening_trade": {
+    "p10": 0.010000004199999999,
+    "p25": 0.024904680999999998,
+    "p50": 0.045385408,
+    "p75": 0.07,
+    "p90": 0.12,
+    "p99": 0.40000008579999996
+   },
+   "gap_before_the_opening_trade": {
+    "p10": 0.004999927724132736,
+    "p25": 0.011627429913814491,
+    "p50": 0.02433078973777314,
+    "p75": 0.039999883408701975,
+    "p90": 0.046471982594801634,
+    "p99": 0.04999999901123902
+   },
+   "all": {
+    "n": 224319,
+    "volume": 10000959.003458,
+    "capital_at_risk": 12366317.955668,
+    "fees_paid": 153554.72406,
+    "profit_to_resolution": -524402.5309629999,
+    "profit_to_resolution_pct_of_volume": -5.243522454013449,
+    "loss_against_next_trade_in_token": 516993.13613180764,
+    "loss_against_next_trade_pct_of_volume": 5.197995465282092,
+    "n_with_next_trade": 218964
+   },
+   "at_risk_below_5_usd": {
+    "n": 107986,
+    "volume": 259677.63726499997,
+    "capital_at_risk": 221575.52332500002,
+    "fees_paid": 5869.11999,
+    "profit_to_resolution": -6340.850394000002,
+    "profit_to_resolution_pct_of_volume": -2.441816115081635,
+    "loss_against_next_trade_in_token": 5659.398077656895,
+    "loss_against_next_trade_pct_of_volume": 2.241706288529905,
+    "n_with_next_trade": 104553
+   },
+   "fees_waived_per_episode_usd": {
+    "p10": 0.05032,
+    "p25": 0.17878,
+    "p50": 0.59948,
+    "p75": 1.8412199999999999,
+    "p90": 5.033870000000007,
+    "p99": 35.51405080000011
+   },
+   "episodes_with_a_waiver": 220054
+  },
+  "leverage": {
+   "fees_waived_total": 798003.1329100004,
+   "opening_capital_at_risk_plus_fee_total": 12519872.679728,
+   "by_cost_of_the_opening_trade": {
+    "below_0.1_usd": {
+     "episodes": 2926,
+     "opening_cost": 108.03419000000001,
+     "fees_waived": 5451.901780000001,
+     "fees_waived_pct_of_total": 0.6831930295961471
+    },
+    "0.1_to_1_usd": {
+     "episodes": 12777,
+     "opening_cost": 7010.401572999999,
+     "fees_waived": 23412.61467999999,
+     "fees_waived_pct_of_total": 2.933900095683019
+    },
+    "1_to_5_usd": {
+     "episodes": 92283,
+     "opening_cost": 220326.207552,
+     "fees_waived": 274919.81223000004,
+     "fees_waived_pct_of_total": 34.450969036609756
+    },
+    "5_to_10_usd": {
+     "episodes": 35659,
+     "opening_cost": 245639.194089,
+     "fees_waived": 102433.15618999995,
+     "fees_waived_pct_of_total": 12.836184717278856
+    },
+    "10_to_100_usd": {
+     "episodes": 65321,
+     "opening_cost": 1947589.9771409999,
+     "fees_waived": 276026.7669000004,
+     "fees_waived_pct_of_total": 34.58968461607919
+    },
+    "100_usd_or_more": {
+     "episodes": 15353,
+     "opening_cost": 10099198.865183,
+     "fees_waived": 115758.88113000002,
+     "fees_waived_pct_of_total": 14.506068504753028
+    }
+   },
+   "episodes_waiving_more_than_the_opening_cost": {
+    "episodes": 33280,
+    "pct_of_episodes": 14.836014782519538,
+    "opening_cost": 99978.237681,
+    "fees_waived": 519395.6481100004,
+    "fees_waived_pct_of_total": 65.08691842047924
+   },
+   "waived_to_the_account_that_opened_the_gap": {
+    "trades": 132599,
+    "fees": 49123.219639999996,
+    "pct_of_total": 6.155767767585969,
+    "fees_within_60s": 24318.960960000004,
+    "fees_within_600s": 33833.015320000006
+   },
+   "seconds_from_opening_to_exempt_trade_fee_weighted": {
+    "p10": 1.0,
+    "p25": 30.0,
+    "p50": 784.0,
+    "p75": 19328.0,
+    "p90": 91302.0,
+    "p99": 464690.0
+   }
+  },
+  "waived_by_size_of_the_narrowing": {
+   "up_to_1e-09": {
+    "trades": 20586,
+    "volume": 1011447.008962,
+    "fees_waived": 26734.80267,
+    "fees_waived_pct_of_total": 3.350212745720535
+   },
+   "1e-09_to_1e-06": {
+    "trades": 466891,
+    "volume": 3131603.1079280004,
+    "fees_waived": 77408.85240999999,
+    "fees_waived_pct_of_total": 9.70031936187026
+   },
+   "1e-06_to_0.0001": {
+    "trades": 9267,
+    "volume": 497778.448508,
+    "fees_waived": 6531.3951099999995,
+    "fees_waived_pct_of_total": 0.8184673518990584
+   },
+   "0.0001_to_0.001": {
+    "trades": 196023,
+    "volume": 4938098.237997,
+    "fees_waived": 112767.31744999999,
+    "fees_waived_pct_of_total": 14.131187309852088
+   },
+   "0.001_to_0.01": {
+    "trades": 658059,
+    "volume": 11507492.396143,
+    "fees_waived": 211863.21970000002,
+    "fees_waived_pct_of_total": 26.549171420846328
+   },
+   "above_0.01": {
+    "trades": 992244,
+    "volume": 19070004.799748,
+    "fees_waived": 362697.54556999996,
+    "fees_waived_pct_of_total": 45.450641809811735
+   }
+  },
+  "single_trade_gap_moves": {
+   "widens_by_0.02_or_more": {
+    "n": 864426,
+    "capital_at_risk_plus_fee_usd": {
+     "p10": 1.03,
+     "p25": 1.9643825,
+     "p50": 5.071875,
+     "p75": 15.4968975,
+     "p90": 51.98971950000001,
+     "p99": 570.3941749999999
+    },
+    "below_0.1_usd_pct": 0.7894255841448545,
+    "below_1_usd_pct": 6.019138711700018,
+    "below_5_usd_pct": 48.94889788136867,
+    "below_10_usd_pct": 65.45869744778616,
+    "below_100_usd_pct": 93.8794066814279,
+    "at_risk_below_5_usd": {
+     "n": 423127,
+     "volume": 1074967.9321619999,
+     "capital_at_risk": 883878.6305419999,
+     "fees_paid": 24204.56902,
+     "profit_to_resolution": -39348.14530800001,
+     "profit_to_resolution_pct_of_volume": -3.6604017785779086,
+     "loss_against_next_trade_in_token": 32280.772059400188,
+     "loss_against_next_trade_pct_of_volume": 3.1000824261892643,
+     "n_with_next_trade": 418809,
+     "per_day": 3378.4720872598714,
+     "accounts": 40277,
+     "families": 19435,
+     "families_pct_of_scored_families": 84.38259812434873,
+     "family_fees_in_families_with_1_or_more_pct": 96.39213550036791,
+     "family_fees_in_families_with_10_or_more_pct": 61.010584828435796,
+     "family_fees_in_families_with_100_or_more_pct": 4.863896691679505
+    }
+   },
+   "widens_by_0.05_or_more": {
+    "n": 271751,
+    "capital_at_risk_plus_fee_usd": {
+     "p10": 1.030489,
+     "p25": 2.0725045,
+     "p50": 5.268299,
+     "p75": 17.7625,
+     "p90": 56.39507,
+     "p99": 556.389095
+    },
+    "below_0.1_usd_pct": 0.9184878804493819,
+    "below_1_usd_pct": 5.5826841483564,
+    "below_5_usd_pct": 45.947944993762675,
+    "below_10_usd_pct": 62.83583133088747,
+    "below_100_usd_pct": 93.64418162214675,
+    "at_risk_below_5_usd": {
+     "n": 124864,
+     "volume": 373128.866834,
+     "capital_at_risk": 269020.992164,
+     "fees_paid": 6698.055840000001,
+     "profit_to_resolution": -16840.245719,
+     "profit_to_resolution_pct_of_volume": -4.51325191264068,
+     "loss_against_next_trade_in_token": 14350.486282632663,
+     "loss_against_next_trade_pct_of_volume": 4.1438307478865655,
+     "n_with_next_trade": 122215,
+     "per_day": 996.9809033779849,
+     "accounts": 20228,
+     "families": 17640,
+     "families_pct_of_scored_families": 76.58909343522056,
+     "family_fees_in_families_with_1_or_more_pct": 72.79402667189221,
+     "family_fees_in_families_with_10_or_more_pct": 15.975736179672827,
+     "family_fees_in_families_with_100_or_more_pct": 0.0025260470631124007
+    }
+   },
+   "widens_by_0.1_or_more": {
+    "n": 94853,
+    "capital_at_risk_plus_fee_usd": {
+     "p10": 1.025989,
+     "p25": 2.27811,
+     "p50": 6.0485489999999995,
+     "p75": 20.377498000000003,
+     "p90": 70.0156104,
+     "p99": 704.0655219999968
+    },
+    "below_0.1_usd_pct": 1.2946348560403993,
+    "below_1_usd_pct": 5.943934298335319,
+    "below_5_usd_pct": 43.57901173394621,
+    "below_10_usd_pct": 60.06030383857126,
+    "below_100_usd_pct": 92.53160153078976,
+    "at_risk_below_5_usd": {
+     "n": 41336,
+     "volume": 162836.043699,
+     "capital_at_risk": 90648.929429,
+     "fees_paid": 1960.62142,
+     "profit_to_resolution": -8151.464507000001,
+     "profit_to_resolution_pct_of_volume": -5.005933773524896,
+     "loss_against_next_trade_in_token": 6116.73736421508,
+     "loss_against_next_trade_pct_of_volume": 4.332210726022677,
+     "n_with_next_trade": 39617,
+     "per_day": 330.0487139770661,
+     "accounts": 10460,
+     "families": 14176,
+     "families_pct_of_scored_families": 61.549149010072945,
+     "family_fees_in_families_with_1_or_more_pct": 50.37901936480679,
+     "family_fees_in_families_with_10_or_more_pct": 1.616196902710118,
+     "family_fees_in_families_with_100_or_more_pct": 0.0
+    }
+   }
+  },
+  "exposure": {
+   "note": "fees of trades the rule does not exempt, by the size of the fee; a trade is exposed if its fee exceeds what opening a gap costs. Assumes a gap can be opened before any trade at that cost; the record cannot confirm this trade by trade because the order book is not on-chain.",
+   "not_exempt_with_sum_defined": {
+    "fee_above_0_usd": {
+     "fees_in_families_with_1_or_more_small_5c_moves": 15908695.5418,
+     "fees_in_families_with_10_or_more_small_5c_moves": 3439632.07309,
+     "pct_of_platform_fees_in_families_with_1_or_more": 10.395412838315439,
+     "pct_of_platform_fees_in_families_with_10_or_more": 2.2476007110533747,
+     "trades": 14603719,
+     "accounts": 415629,
+     "fees": 18945781.29078,
+     "fees_net_of_that_cost": 18945781.29078,
+     "pct_of_platform_fees": 12.379972798184992,
+     "pct_of_family_fees": 78.06760983881057
+    },
+    "fee_above_0.01_usd": {
+     "fees_in_families_with_1_or_more_small_5c_moves": 15903284.73812,
+     "fees_in_families_with_10_or_more_small_5c_moves": 3437078.7731999997,
+     "pct_of_platform_fees_in_families_with_1_or_more": 10.391877190914752,
+     "pct_of_platform_fees_in_families_with_10_or_more": 2.2459322771841843,
+     "trades": 12345495,
+     "accounts": 398511,
+     "fees": 18939367.821340002,
+     "fees_net_of_that_cost": 18815912.87134,
+     "pct_of_platform_fees": 12.375781966675298,
+     "pct_of_family_fees": 78.04118262410401
+    },
+    "fee_above_0.1_usd": {
+     "fees_in_families_with_1_or_more_small_5c_moves": 15669450.77915,
+     "fees_in_families_with_10_or_more_small_5c_moves": 3345021.34918,
+     "pct_of_platform_fees_in_families_with_1_or_more": 10.239080216912456,
+     "pct_of_platform_fees_in_families_with_10_or_more": 2.1857780725226323,
+     "trades": 6513594,
+     "accounts": 290648,
+     "fees": 18673423.21219,
+     "fees_net_of_that_cost": 18022063.81219,
+     "pct_of_platform_fees": 12.202002539130484,
+     "pct_of_family_fees": 76.94533655329768
+    },
+    "fee_above_1_usd": {
+     "fees_in_families_with_1_or_more_small_5c_moves": 14292025.513799999,
+     "fees_in_families_with_10_or_more_small_5c_moves": 2884451.86665,
+     "pct_of_platform_fees_in_families_with_1_or_more": 9.339012436394775,
+     "pct_of_platform_fees_in_families_with_10_or_more": 1.884822541690534,
+     "trades": 1543575,
+     "accounts": 107314,
+     "fees": 17088695.6629,
+     "fees_net_of_that_cost": 15545120.6629,
+     "pct_of_platform_fees": 11.16647470041886,
+     "pct_of_family_fees": 70.41533971020138
+    },
+    "fee_above_5_usd": {
+     "fees_in_families_with_1_or_more_small_5c_moves": 12241583.469619999,
+     "fees_in_families_with_10_or_more_small_5c_moves": 2355790.45902,
+     "pct_of_platform_fees_in_families_with_1_or_more": 7.999167098712311,
+     "pct_of_platform_fees_in_families_with_10_or_more": 1.5393728742706618,
+     "trades": 403839,
+     "accounts": 36179,
+     "fees": 14655943.106679998,
+     "fees_net_of_that_cost": 12636748.106680002,
+     "pct_of_platform_fees": 9.576811544886956,
+     "pct_of_family_fees": 60.39098787807205
+    },
+    "fee_above_10_usd": {
+     "fees_in_families_with_1_or_more_small_5c_moves": 11142321.11048,
+     "fees_in_families_with_10_or_more_small_5c_moves": 2107416.2879600003,
+     "pct_of_platform_fees_in_families_with_1_or_more": 7.280862696515679,
+     "pct_of_platform_fees_in_families_with_10_or_more": 1.3770747122523483,
+     "trades": 215686,
+     "accounts": 21209,
+     "fees": 13341543.716430001,
+     "fees_net_of_that_cost": 11184683.716430001,
+     "pct_of_platform_fees": 8.717927530155677,
+     "pct_of_family_fees": 54.97489987433564
+    },
+    "fee_above_50_usd": {
+     "fees_in_families_with_1_or_more_small_5c_moves": 8279889.02207,
+     "fees_in_families_with_10_or_more_small_5c_moves": 1506163.41556,
+     "pct_of_platform_fees_in_families_with_1_or_more": 5.4104288069186826,
+     "pct_of_platform_fees_in_families_with_10_or_more": 0.9841907191934302,
+     "trades": 41632,
+     "accounts": 5205,
+     "fees": 9843618.873809999,
+     "fees_net_of_that_cost": 7762018.873810001,
+     "pct_of_platform_fees": 6.432235864180138,
+     "pct_of_family_fees": 40.561420289197955
+    },
+    "fee_above_100_usd": {
+     "fees_in_families_with_1_or_more_small_5c_moves": 7086161.4261799995,
+     "fees_in_families_with_10_or_more_small_5c_moves": 1266954.48961,
+     "pct_of_platform_fees_in_families_with_1_or_more": 4.630396833639604,
+     "pct_of_platform_fees_in_families_with_10_or_more": 0.8278815150021402,
+     "trades": 20318,
+     "accounts": 2724,
+     "fees": 8367658.79853,
+     "fees_net_of_that_cost": 6335858.79853,
+     "pct_of_platform_fees": 5.467781281773144,
+     "pct_of_family_fees": 34.47960853775043
+    },
+    "fee_above_1000_usd": {
+     "fees_in_families_with_1_or_more_small_5c_moves": 3246673.53348,
+     "fees_in_families_with_10_or_more_small_5c_moves": 587804.1304200001,
+     "pct_of_platform_fees_in_families_with_1_or_more": 2.1215134605522925,
+     "pct_of_platform_fees_in_families_with_10_or_more": 0.3840960176607628,
+     "trades": 1654,
+     "accounts": 273,
+     "fees": 3716074.13651,
+     "fees_net_of_that_cost": 2062074.13651,
+     "pct_of_platform_fees": 2.4282396180948713,
+     "pct_of_family_fees": 15.312381229816989
+    }
+   },
+   "not_exempt_all_family_trades": {
+    "fee_above_0_usd": {
+     "fees_in_families_with_1_or_more_small_5c_moves": 16986139.306050003,
+     "fees_in_families_with_10_or_more_small_5c_moves": 3566957.98399,
+     "pct_of_platform_fees_in_families_with_1_or_more": 11.099460050107142,
+     "pct_of_platform_fees_in_families_with_10_or_more": 2.3308008329830643,
+     "trades": 19004484,
+     "accounts": 488256,
+     "fees": 23470424.36205,
+     "fees_net_of_that_cost": 23470424.36205,
+     "pct_of_platform_fees": 15.336565470933651,
+     "pct_of_family_fees": 96.71176415086751
+    },
+    "fee_above_0.01_usd": {
+     "fees_in_families_with_1_or_more_small_5c_moves": 16979895.40961,
+     "fees_in_families_with_10_or_more_small_5c_moves": 3564199.83354,
+     "pct_of_platform_fees_in_families_with_1_or_more": 11.095380024749753,
+     "pct_of_platform_fees_in_families_with_10_or_more": 2.328998541115538,
+     "trades": 16014752,
+     "accounts": 468413,
+     "fees": 23462179.253629997,
+     "fees_net_of_that_cost": 23302031.73363,
+     "pct_of_platform_fees": 15.331177769239483,
+     "pct_of_family_fees": 96.67778952098384
+    },
+    "fee_above_0.1_usd": {
+     "fees_in_families_with_1_or_more_small_5c_moves": 16697200.24947,
+     "fees_in_families_with_10_or_more_small_5c_moves": 3457035.5568899997,
+     "pct_of_platform_fees_in_families_with_1_or_more": 10.910655080499769,
+     "pct_of_platform_fees_in_families_with_10_or_more": 2.258972881603158,
+     "trades": 8414263,
+     "accounts": 349671,
+     "fees": 23110897.08707,
+     "fees_net_of_that_cost": 22269470.78707,
+     "pct_of_platform_fees": 15.101635181380269,
+     "pct_of_family_fees": 95.23030320720041
+    },
+    "fee_above_1_usd": {
+     "fees_in_families_with_1_or_more_small_5c_moves": 15101463.26581,
+     "fees_in_families_with_10_or_more_small_5c_moves": 2948237.9096999997,
+     "pct_of_platform_fees_in_families_with_1_or_more": 9.86793321289421,
+     "pct_of_platform_fees_in_families_with_10_or_more": 1.9265030332861561,
+     "trades": 1984080,
+     "accounts": 137176,
+     "fees": 21058192.82578,
+     "fees_net_of_that_cost": 19074112.82578,
+     "pct_of_platform_fees": 13.76031161559755,
+     "pct_of_family_fees": 86.77197082568827
+    },
+    "fee_above_5_usd": {
+     "fees_in_families_with_1_or_more_small_5c_moves": 12805509.30444,
+     "fees_in_families_with_10_or_more_small_5c_moves": 2390935.20475,
+     "pct_of_platform_fees_in_families_with_1_or_more": 8.3676600306276,
+     "pct_of_platform_fees_in_families_with_10_or_more": 1.562337933850879,
+     "trades": 514016,
+     "accounts": 48171,
+     "fees": 17916018.445079997,
+     "fees_net_of_that_cost": 15345938.445079999,
+     "pct_of_platform_fees": 11.707082310182173,
+     "pct_of_family_fees": 73.8243895233869
+    },
+    "fee_above_10_usd": {
+     "fees_in_families_with_1_or_more_small_5c_moves": 11598367.37835,
+     "fees_in_families_with_10_or_more_small_5c_moves": 2130174.5387,
+     "pct_of_platform_fees_in_families_with_1_or_more": 7.578862568059217,
+     "pct_of_platform_fees_in_families_with_10_or_more": 1.3919459134327707,
+     "trades": 273185,
+     "accounts": 28555,
+     "fees": 16234032.77307,
+     "fees_net_of_that_cost": 13502182.77307,
+     "pct_of_platform_fees": 10.608001910866355,
+     "pct_of_family_fees": 66.89363279281874
+    },
+    "fee_above_50_usd": {
+     "fees_in_families_with_1_or_more_small_5c_moves": 8533084.0439,
+     "fees_in_families_with_10_or_more_small_5c_moves": 1510234.03317,
+     "pct_of_platform_fees_in_families_with_1_or_more": 5.575877116216789,
+     "pct_of_platform_fees_in_families_with_10_or_more": 0.9868506324749232,
+     "trades": 52545,
+     "accounts": 7053,
+     "fees": 11783830.20751,
+     "fees_net_of_that_cost": 9156580.20751,
+     "pct_of_platform_fees": 7.700051805116049,
+     "pct_of_family_fees": 48.556216549083096
+    },
+    "fee_above_100_usd": {
+     "fees_in_families_with_1_or_more_small_5c_moves": 7276259.51795,
+     "fees_in_families_with_10_or_more_small_5c_moves": 1268119.10612,
+     "pct_of_platform_fees_in_families_with_1_or_more": 4.754614946842715,
+     "pct_of_platform_fees_in_families_with_10_or_more": 0.8286425245637322,
+     "trades": 25327,
+     "accounts": 3703,
+     "fees": 9897799.28153,
+     "fees_net_of_that_cost": 7365099.28153,
+     "pct_of_platform_fees": 6.467639628399383,
+     "pct_of_family_fees": 40.78467500041174
+    },
+    "fee_above_1000_usd": {
+     "fees_in_families_with_1_or_more_small_5c_moves": 3333302.1831600005,
+     "fees_in_families_with_10_or_more_small_5c_moves": 587804.1304200001,
+     "pct_of_platform_fees_in_families_with_1_or_more": 2.1781202750257505,
+     "pct_of_platform_fees_in_families_with_10_or_more": 0.3840960176607628,
+     "trades": 1807,
+     "accounts": 325,
+     "fees": 4117202.04156,
+     "fees_net_of_that_cost": 2310202.04156,
+     "pct_of_platform_fees": 2.690353514423265,
+     "pct_of_family_fees": 16.965260902936745
+    }
+   },
+   "cost_reference_points_usd": {
+    "opening_trade": {
+     "p10": 1.025989,
+     "p25": 1.9407899999999998,
+     "p50": 5.1294189999999995,
+     "p75": 17.34908,
+     "p90": 60.12366840000001,
+     "p99": 713.0810540200097
+    },
+    "trade_widening_by_5c_or_more": {
+     "p10": 1.030489,
+     "p25": 2.0725045,
+     "p50": 5.268299,
+     "p75": 17.7625,
+     "p90": 56.39507,
+     "p99": 556.389095
+    }
+   }
+  },
+  "guards": {
+   "plain_exemption": {
+    "fees_waived": 798003.1329099999,
+    "pct_of_plain_exemption": 100.0,
+    "share_to_correctors_pct": 74.41473311821865,
+    "pct_of_correctors_waiver_kept": 100.0,
+    "pct_of_platform_fees": 0.5214489139648182,
+    "accounts": 129857,
+    "correctors": 31225
+   },
+   "cap_1_usd_per_account_per_day": {
+    "fees_waived": 193483.21164,
+    "pct_of_plain_exemption": 24.245921307908116,
+    "share_to_correctors_pct": 67.1816901209259,
+    "pct_of_correctors_waiver_kept": 21.88924025859934,
+    "pct_of_platform_fees": 0.1264300933408513,
+    "account_days_at_the_cap": 95739
+   },
+   "cap_10_usd_per_account_per_day": {
+    "fees_waived": 444600.73259,
+    "pct_of_plain_exemption": 55.71415878640953,
+    "share_to_correctors_pct": 71.9500627600169,
+    "pct_of_correctors_waiver_kept": 53.86886512023646,
+    "pct_of_platform_fees": 0.29052087591636677,
+    "account_days_at_the_cap": 10862
+   },
+   "cap_100_usd_per_account_per_day": {
+    "fees_waived": 655097.3454700001,
+    "pct_of_plain_exemption": 82.09207689211955,
+    "share_to_correctors_pct": 73.2334552944651,
+    "pct_of_correctors_waiver_kept": 80.78892702011133,
+    "pct_of_platform_fees": 0.4280682434051208,
+    "account_days_at_the_cap": 712
+   },
+   "cap_1000_usd_per_account_per_day": {
+    "fees_waived": 771463.08632,
+    "pct_of_plain_exemption": 96.67419268227445,
+    "share_to_correctors_pct": 73.75049854997191,
+    "pct_of_correctors_waiver_kept": 95.81126758738901,
+    "pct_of_platform_fees": 0.5041065278259759,
+    "account_days_at_the_cap": 38
+   },
+   "one_claim_per_account_family_per_60s": {
+    "fees_waived": 647373.59037,
+    "pct_of_plain_exemption": 81.1241915817155,
+    "share_to_correctors_pct": 71.9050310476755,
+    "pct_of_correctors_waiver_kept": 78.38820714620958,
+    "pct_of_platform_fees": 0.42302121596559383
+   },
+   "one_claim_per_account_family_per_600s": {
+    "fees_waived": 569269.0996000001,
+    "pct_of_plain_exemption": 71.33669983526282,
+    "share_to_correctors_pct": 70.70124338082024,
+    "pct_of_correctors_waiver_kept": 67.77681200609767,
+    "pct_of_platform_fees": 0.3719844465493202
+   },
+   "one_claim_per_account_family_per_3600s": {
+    "fees_waived": 506539.43958999997,
+    "pct_of_plain_exemption": 63.47587104612637,
+    "share_to_correctors_pct": 69.16987539678973,
+    "pct_of_correctors_waiver_kept": 59.002000101083716,
+    "pct_of_platform_fees": 0.33099424019973445
+   },
+   "gap_open_for_at_least_10s": {
+    "fees_waived": 645789.91063,
+    "pct_of_plain_exemption": 80.92573625307224,
+    "share_to_correctors_pct": 71.08833461677088,
+    "pct_of_correctors_waiver_kept": 77.30829066775881,
+    "pct_of_platform_fees": 0.4219863728096783,
+    "episodes_opened_below_5_usd_still_open_pct": 89.98666493804753
+   },
+   "gap_open_for_at_least_60s": {
+    "fees_waived": 560821.02111,
+    "pct_of_plain_exemption": 70.27804753910036,
+    "share_to_correctors_pct": 68.76102496064657,
+    "pct_of_correctors_waiver_kept": 64.93862678167008,
+    "pct_of_platform_fees": 0.36646411564831743,
+    "episodes_opened_below_5_usd_still_open_pct": 78.21476858111237
+   },
+   "gap_open_for_at_least_600s": {
+    "fees_waived": 416027.54806,
+    "pct_of_plain_exemption": 52.13357327845482,
+    "share_to_correctors_pct": 63.73298167787683,
+    "pct_of_correctors_waiver_kept": 44.65013756455366,
+    "pct_of_platform_fees": 0.2718499516715553,
+    "episodes_opened_below_5_usd_still_open_pct": 49.63698998018262
+   },
+   "gap_open_for_at_least_3600s": {
+    "fees_waived": 306396.44614,
+    "pct_of_plain_exemption": 38.39539389058462,
+    "share_to_correctors_pct": 58.21980666462831,
+    "pct_of_correctors_waiver_kept": 30.03937950796481,
+    "pct_of_platform_fees": 0.20021236445496765,
+    "episodes_opened_below_5_usd_still_open_pct": 27.300761209786454
+   },
+   "no_exemption_for_the_opening_account": {
+    "fees_waived": 748879.9132699999,
+    "pct_of_plain_exemption": 93.84423223241403,
+    "share_to_correctors_pct": 73.44793544778796,
+    "pct_of_correctors_waiver_kept": 92.62500612887456,
+    "pct_of_platform_fees": 0.4893497297945448
+   }
+  },
+  "budget_variants": {
+   "A": {
+    "fees_waived": 510623.08056000003,
+    "pct_of_plain_exemption": 63.987603494482634,
+    "share_to_correctors_pct": 67.59857288108637,
+    "pct_of_correctors_waiver_kept": 58.12653619863423,
+    "pct_of_platform_fees": 0.33366266349409374,
+    "accounts": 125400,
+    "exempt_trades_waived_in_full": 1883407,
+    "exempt_trades_waived_in_part": 245861,
+    "exempt_trades_with_a_fee": 2326800,
+    "top10_pct": 18.25393284862482,
+    "top100_pct": 31.60290477479505,
+    "fees_of_the_trades_that_fund_it": 9268181.197719999,
+    "most_it_can_ever_waive": 6951135.898289999,
+    "most_it_can_ever_waive_pct_of_platform_fees": 4.542165457129823,
+    "never_exceeds_budget_in_any_family": true,
+    "rule": "fees waived are limited to alpha times the fees of the trades that widened the gap on the same side of 1 since the sum was last within LOW"
+   },
+   "B": {
+    "fees_waived": 495258.99006499996,
+    "pct_of_plain_exemption": 62.06228642975216,
+    "share_to_correctors_pct": 67.63872933655072,
+    "pct_of_correctors_waiver_kept": 56.411062943149325,
+    "pct_of_platform_fees": 0.32362311856967735,
+    "accounts": 125395,
+    "exempt_trades_waived_in_full": 1864783,
+    "exempt_trades_waived_in_part": 276176,
+    "exempt_trades_with_a_fee": 2326800,
+    "top10_pct": 18.546834055540693,
+    "top100_pct": 31.503914146924373,
+    "fees_of_the_trades_that_fund_it": 1470650.28116,
+    "most_it_can_ever_waive": 1102987.71087,
+    "most_it_can_ever_waive_pct_of_platform_fees": 0.7207387041857253,
+    "never_exceeds_budget_in_any_family": true,
+    "rule": "fees waived are limited to alpha times the fees of the trade that opened the episode and of the trades that widened the gap while it was open"
+   },
+   "alpha": 0.75,
+   "plain_exemption_most_it_can_ever_waive_pct_of_platform_fees": 15.85801438489847
+  },
+  "examples_cheap_opening_large_waiver": [
+   {
+    "opening_block": 90494393,
+    "opening_log_index": 1052,
+    "opening_volume": 2.0,
+    "opening_price": 0.08,
+    "opening_is_buy": true,
+    "opening_at_risk_plus_fee": 2.092,
+    "sum_before": 1.0469997174065955,
+    "sum_after": 1.0569997174065955,
+    "exempt_trades": 11967,
+    "fees_waived": 7685.33647000005,
+    "seconds_open": 47098.0
+   },
+   {
+    "opening_block": 89830860,
+    "opening_log_index": 238,
+    "opening_volume": 1.0,
+    "opening_price": 0.05,
+    "opening_is_buy": true,
+    "opening_at_risk_plus_fee": 1.0285,
+    "sum_before": null,
+    "sum_after": 1.108999847043874,
+    "exempt_trades": 11792,
+    "fees_waived": 5140.790960000103,
+    "seconds_open": 260513.0
+   },
+   {
+    "opening_block": 89560152,
+    "opening_log_index": 683,
+    "opening_volume": 1.94,
+    "opening_price": 0.002,
+    "opening_is_buy": true,
+    "opening_at_risk_plus_fee": 1.9980799999999999,
+    "sum_before": 1.049303774402585,
+    "sum_after": 1.050303774402585,
+    "exempt_trades": 8850,
+    "fees_waived": 2412.259249999999,
+    "seconds_open": 74267.0
+   },
+   {
+    "opening_block": 88803561,
+    "opening_log_index": 1748,
+    "opening_volume": 4.849999,
+    "opening_price": 0.18499997043814295,
+    "opening_is_buy": true,
+    "opening_at_risk_plus_fee": 4.969059000000001,
+    "sum_before": 1.0499998757533926,
+    "sum_after": 1.0509998461915355,
+    "exempt_trades": 657,
+    "fees_waived": 1906.5115799999992,
+    "seconds_open": 12633.0
+   },
+   {
+    "opening_block": 87344367,
+    "opening_log_index": 604,
+    "opening_volume": 0.005,
+    "opening_price": 0.001,
+    "opening_is_buy": false,
+    "opening_at_risk_plus_fee": 4.99514,
+    "sum_before": null,
+    "sum_after": 0.6742999875963628,
+    "exempt_trades": 1203,
+    "fees_waived": 1885.1972399999966,
+    "seconds_open": null
+   },
+   {
+    "opening_block": 89734581,
+    "opening_log_index": 1340,
+    "opening_volume": 1.0,
+    "opening_price": 0.025,
+    "opening_is_buy": true,
+    "opening_at_risk_plus_fee": 1.02925,
+    "sum_before": 1.0499283081706692,
+    "sum_after": 1.0504185042491005,
+    "exempt_trades": 8531,
+    "fees_waived": 1755.8539899999835,
+    "seconds_open": 57370.0
+   },
+   {
+    "opening_block": 90288968,
+    "opening_log_index": 1226,
+    "opening_volume": 1.899999,
+    "opening_price": 0.16999993468420124,
+    "opening_is_buy": true,
+    "opening_at_risk_plus_fee": 1.978839,
+    "sum_before": 1.0439998761588563,
+    "sum_after": 1.0539998108430575,
+    "exempt_trades": 2443,
+    "fees_waived": 1666.9727100000016,
+    "seconds_open": 6182.0
+   },
+   {
+    "opening_block": 89537947,
+    "opening_log_index": 1443,
+    "opening_volume": 2.0,
+    "opening_price": 0.012000000120000002,
+    "opening_is_buy": true,
+    "opening_at_risk_plus_fee": 2.05927,
+    "sum_before": null,
+    "sum_after": 1.165406478966179,
+    "exempt_trades": 6158,
+    "fees_waived": 1400.8259699999603,
+    "seconds_open": 172020.0
+   },
+   {
+    "opening_block": 89220372,
+    "opening_log_index": 665,
+    "opening_volume": 0.999999,
+    "opening_price": 0.037197826871022806,
+    "opening_is_buy": true,
+    "opening_at_risk_plus_fee": 1.0288789999999999,
+    "sum_before": null,
+    "sum_after": 1.7817270120738617,
+    "exempt_trades": 6475,
+    "fees_waived": 1346.2808099999934,
+    "seconds_open": 217782.0
+   },
+   {
+    "opening_block": 86351986,
+    "opening_log_index": 2152,
+    "opening_volume": 0.00186,
+    "opening_price": 0.001,
+    "opening_is_buy": false,
+    "opening_at_risk_plus_fee": 1.8582100000000001,
+    "sum_before": null,
+    "sum_after": 0.248,
+    "exempt_trades": 296,
+    "fees_waived": 1289.0610700000009,
+    "seconds_open": null
+   }
+  ],
+  "independent_recomputation": {
+   "families": 505,
+   "trades": 1002834,
+   "exempt_trades_in_sample": 67999,
+   "openings_in_sample": 5129,
+   "sums_defined_on_the_same_trades": true,
+   "largest_difference_in_a_sum": 8.881784197001252e-16,
+   "flags_from_the_definition_on_the_pass_sums_that_differ": {
+    "opening": 0,
+    "exempt": 0
+   },
+   "flags_from_the_recomputed_sums_that_differ": {
+    "opening": 0,
+    "exempt": 0
+   },
+   "same_in_families_without_a_gap_on_a_threshold": {
+    "opening": 0,
+    "exempt": 0,
+    "trades_compared": 126927
+   },
+   "families_with_a_gap_exactly_on_a_threshold": 410,
+   "trades_with_a_gap_exactly_on_a_threshold": 235682,
+   "agrees": true
+  }
+ }
+}

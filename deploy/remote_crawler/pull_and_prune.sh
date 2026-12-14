@@ -6,7 +6,7 @@
 set -uo pipefail
 REMOTE="${1:?usage: pull_and_prune.sh user@host [remote_out_dir]}"
 ROUT="${2:-polymarket-crawler/deploy/remote_crawler/out}"
-LOCAL="${INTELLIFI_DATA_DIR:-$HOME/Scrivania/IntelliFi_anomaly_detection/data}"
+LOCAL="${INTELLIFI_DATA_DIR:-$(cd "$(dirname "$0")/../.." && pwd)/data}"
 DEST="$LOCAL/parquet/tape_v2"; RTV="$ROUT/parquet/tape_v2"
 echo "[pull] $REMOTE:$RTV -> $DEST"
 rsync -az --ignore-existing "$REMOTE:$RTV/" "$DEST/"

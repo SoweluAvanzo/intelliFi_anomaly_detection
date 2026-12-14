@@ -2130,7 +2130,7 @@
   ]
  },
  "negrisk": {
-  "scope": "/home/sowelo/Scrivania/IntelliFi_anomaly_detection/data/parquet/negrisk_v2/fills.parquet",
+  "scope": "data/parquet/negrisk_v2/fills.parquet",
   "note": "effective rates and shares are dedup-invariant; absolute dollar totals are undeduped (~+4.5% vs deduped)",
   "overall": {
    "eff_rate_pct": 1.414,

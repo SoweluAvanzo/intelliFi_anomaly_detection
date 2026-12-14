@@ -28,7 +28,7 @@ Usage:
     # (re)build the composition table first, then render (heavy; scans the negRisk fills):
     python scripts/54_build_outline_figures.py --composition
 
-Run the heavy path under a memory cap, per CLAUDE.md:
+Run the heavy path under a memory cap, per the project notes:
     systemd-run --user --scope -p MemoryMax=6G python scripts/54_build_outline_figures.py --composition
 """
 from __future__ import annotations

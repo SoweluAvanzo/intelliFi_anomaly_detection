@@ -154,3 +154,5 @@ test is null and stays null — but the confirmatory *claim* must be read with t
 | 2026-09-05 | §2 5% rule used as per-class control assignment (1 control, G=12), not the global contingency trigger (G=8) | A-exempt/B-paying classes are contaminated controls; cleaner but unregistered | H4, H3 |
 | 2026-09-05 | H1a computed on the coarse 8-class wash taxonomy, not the fine 13-class mapping | inherited from Sample A's wash reference | H1a |
 | 2026-09-05 | `pinv` on `XᵀX`; ±25% as asymmetric log-ratio TOST on the class mean; Holm over the 3 available tests; H4 Holm = median (wrong-signed) spec | numerical robustness / operationalization choices, none verdict-changing | H3, H4, Holm |
+
+**Note added 2026-12-14, registered text unchanged.** The Sample A scripts cited above under `docs/atlas_2026-08-30/scripts/` now live in `scripts/atlas/` under the same file names. Only the scratch-directory paths inside them were replaced by placeholders.

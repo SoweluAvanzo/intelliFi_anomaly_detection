@@ -9,7 +9,7 @@ actually states, on the WHOLE deduped tape:
   - median of  fee / [p(1-p)s]  over taker-paid v2 fills  == 0.070   (=> r = 7%)
   - fraction of taker orders whose ratio exceeds the 7% ceiling      < 0.2%
 
-v2 tape conventions (see scripts/28_v2_platform.py, CLAUDE.md "Known latent issues"):
+v2 tape conventions (see scripts/28_v2_platform.py, project notes "Known latent issues"):
   - The fee lives on the is_taker_order = TRUE records (fee_raw, pUSD 6-dec);
     the maker-fill rows carry fee_raw ~= 0.
   - DEDUP by (tx_hash, evt_index): resumable crawls write overlapping block ranges.

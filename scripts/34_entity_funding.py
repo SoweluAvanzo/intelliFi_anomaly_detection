@@ -4,7 +4,7 @@
 The who-profits papers (Akey 2026, Gomez-Cram 2026) measure concentration at the WALLET
 level. Polymarket trading wallets are EOAs (onchain.py: 100% EOA in the top-trader sample),
 so beneficial ownership is inferred from **shared USDC funding** (the established method here,
-CLAUDE.md). We collapse the concentration TAIL (top winners) to entities and re-measure.
+project notes). We collapse the concentration TAIL (top winners) to entities and re-measure.
 
 Phases (idempotent; run --phase winners, then fetch, then cluster):
   winners  — top-K winning EOAs (taker+maker realised net PnL) from the archive -> parquet.

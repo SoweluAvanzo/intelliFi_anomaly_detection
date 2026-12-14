@@ -1,7 +1,7 @@
 """DAG ``polymarket_collection`` — collect the dataset, orchestrated by Airflow.
 
 This is the Airflow-driven **alternative** to running the collection scripts by hand
-(CLAUDE.md "How to run"). It orchestrates the same numbered scripts, in the same order,
+(project notes "How to run"). It orchestrates the same numbered scripts, in the same order,
 with the same identifiers — Airflow adds dependency edges, per-task logs, run history
 and a safe retry policy on top; it changes nothing in the scripts themselves.
 
@@ -18,7 +18,7 @@ geo-sensitive endpoints:
   a network where Polymarket resolves.
 * the on-chain Etherscan crawl (``03``) sits behind ``IPPenaltySensor`` and uses
   ``retries=0``: Airflow must never auto-retry a fetch into a warm IP, which would
-  re-arm the per-IP penalty ("silence, not retries" — CLAUDE.md).
+  re-arm the per-IP penalty ("silence, not retries" — project notes).
 
 Every fetch task is idempotent (the scripts skip-if-exists by content-derived path),
 so a cleared/continued run only re-fetches what is missing. Tune the window via params.

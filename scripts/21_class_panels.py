@@ -3,7 +3,7 @@
 
 Assigns every v2 market to a fee-CLASS comparable to the Sample-A atlas (reusing
 data/parquet/atlas/category_to_feeclass_mapping.csv for the category->cls map, and
-docs/atlas_2026-08-30/scripts/atlasB/catmap.py keyword rules as the fallback, so the
+scripts/atlas/atlasB/catmap.py keyword rules as the fallback, so the
 priority mirrors the atlas), then aggregates the v2 tape per (cls, week) into a panel
 matching data/parquet/atlas/class_week.parquet's key columns, and decides the §2
 CONTINGENCY that GATES the confirmatory H3/H4:
@@ -31,8 +31,8 @@ import duckdb
 import polars as pl
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "docs/atlas_2026-08-30/scripts/atlasB"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "docs/atlas_2026-08-30/scripts/atlasA"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/atlas/atlasB"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts/atlas/atlasA"))
 from intellifi.fills import TAPE_V2_DIR, EXCHANGES_V2  # noqa: E402
 from intellifi import config as _cfg  # noqa: E402
 import catmap  # atlas class keyword rules (exact Sample-A logic)  # noqa: E402

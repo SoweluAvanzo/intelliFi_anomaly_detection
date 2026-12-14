@@ -9,7 +9,7 @@ the cuts the analysis applies, so the two results reconcile exactly:
   - within the two fee-charging exchanges (v2_a, v2_b) — the Sample-B analysis scope —
     self-matches are ZERO (the matching never crosses an account with itself);
   - the ~7,000 self-matches live entirely on the auxiliary emitter contracts
-    (e.g. 0xe3333700...) that CLAUDE.md keeps in data/parquet/tape_v2_other and that the
+    (e.g. 0xe3333700...) that the project keeps in data/parquet/tape_v2_other and that the
     analysis excludes, and are concentrated in a single automated wallet.
 
 The maker==taker filter is applied during the scan, so the output is tiny and the whole

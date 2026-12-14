@@ -192,6 +192,9 @@ def main() -> int:
         "interpretation": "NET < 0 => takers lose to makers after fees (comparable to v1's -$86M gross≈net)"}
     pos = con.sql("SELECT net FROM wp WHERE net>0").fetchnumpy()["net"]
     rep["net_pnl_gini_positive"] = gini_pos(np.asarray(pos, dtype=float))
+    pos_g = con.sql("SELECT gross FROM wp WHERE gross>0").fetchnumpy()["gross"]
+    rep["gross_pnl_gini_positive"] = gini_pos(np.asarray(pos_g, dtype=float))
+    rep["n_gross_winners"] = int(con.sql("SELECT count(*) FROM wp WHERE gross>0").fetchone()[0])
     rep["top_winners"] = [{"wallet": r[0], "net_pnl_usdc": float(r[1])} for r in con.sql(f"SELECT w,net FROM wp ORDER BY net DESC LIMIT {args.top_k}").fetchall()]
     rep["top_losers"] = [{"wallet": r[0], "net_pnl_usdc": float(r[1])} for r in con.sql(f"SELECT w,net FROM wp ORDER BY net ASC LIMIT {args.top_k}").fetchall()]
     rep["caveats"] = [
@@ -213,7 +216,7 @@ def main() -> int:
     print(f"SIGN-CHECK: implied={sv['size_wt_implied_p']:.3f} hit={sv['size_wt_hit']:.3f} gap={sv['calibration_gap']:+.4f}")
     print(f"FEES: {fe['total_taker_fee_usdc']:,.0f} USDC = {fe['fee_pct_of_notional']:.3f}% of taker notional")
     print(f"v2 taker PnL: GROSS {a['gross_pnl_usdc']:,.0f} - FEE {a['total_taker_fee_usdc']:,.0f} = NET {a['net_pnl_usdc']:,.0f} USDC")
-    print(f"  over {a['n_wallets']:,} wallets ({a['n_net_winners']:,}W/{a['n_net_losers']:,}L net); Gini(+net)={rep['net_pnl_gini_positive']:.3f}")
+    print(f"  over {a['n_wallets']:,} wallets ({a['n_net_winners']:,}W/{a['n_net_losers']:,}L net); Gini(+net)={rep['net_pnl_gini_positive']:.4f}  Gini(+gross)={rep['gross_pnl_gini_positive']:.4f} over {rep['n_gross_winners']:,} gross winners")
     print("PER-MONTH gross / fee / net:")
     for r in rep["per_month"]:
         print(f"  {r['month']}  n={r['n_fills']:>11,}  gross={r['gross_pnl']:>+13,.0f}  fee={r['taker_fee']:>12,.0f}  net={r['net_pnl']:>+13,.0f}  gap={r['calibration_gap']:+.4f}")

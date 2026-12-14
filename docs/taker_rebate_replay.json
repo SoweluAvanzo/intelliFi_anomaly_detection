@@ -1,0 +1,385 @@
+{
+ "rule": {
+  "tiers": [
+   {
+    "floor_weighted_volume": 2000.0,
+    "rate": 0.03
+   },
+   {
+    "floor_weighted_volume": 20000.0,
+    "rate": 0.08
+   },
+   {
+    "floor_weighted_volume": 200000.0,
+    "rate": 0.18
+   },
+   {
+    "floor_weighted_volume": 1000000.0,
+    "rate": 0.32
+   },
+   {
+    "floor_weighted_volume": 4000000.0,
+    "rate": 0.44
+   },
+   {
+    "floor_weighted_volume": 10000000.0,
+    "rate": 0.5
+   }
+  ],
+  "start_day": 20601,
+  "start_date": "2026-05-28",
+  "window_days": 30,
+  "category_multipliers": {
+   "sports": 1.0,
+   "c4": 1.3,
+   "c5": 1.7,
+   "crypto": 2.3
+  },
+  "source": "docs.polymarket.com/cn/programs/taker-rebates (old schedule, still shown on 2026-12-14) and /programs/fee-and-rebate-changes-november-2026, read through search summaries on 2026-12-14; same table in three third-party articles of 22 May, 2 Jun and 17 Nov 2026"
+ },
+ "store": {
+  "taker_orders": 256958236.0,
+  "volume": 13682964386.042494,
+  "fees": 153035726.32690978,
+  "takers": 1141274,
+  "first_day": 20571,
+  "last_day": 20696,
+  "taker_days": 10329572,
+  "by_class": [
+   {
+    "cls": "sports",
+    "n": 60266291.0,
+    "usdc": 8675722565.539545,
+    "fee": 102383242.29698573,
+    "wv": 2740619200.7667513
+   },
+   {
+    "cls": "crypto",
+    "n": 158801128.0,
+    "usdc": 2458523613.3007135,
+    "fee": 41913086.447148934,
+    "wv": 592599858.6029434
+   },
+   {
+    "cls": "c4",
+    "n": 8386168.0,
+    "usdc": 1045278908.7830999,
+    "fee": 3215361.908229722,
+    "wv": 73338994.98853362
+   },
+   {
+    "cls": "unknown",
+    "n": 10385443.0,
+    "usdc": 846512624.2829902,
+    "fee": 2985253.089249893,
+    "wv": 63357997.26356863
+   },
+   {
+    "cls": "c5",
+    "n": 19059706.0,
+    "usdc": 653409610.9800042,
+    "fee": 2538574.193719518,
+    "wv": 52659902.88329129
+   },
+   {
+    "cls": "exempt",
+    "n": 59500.0,
+    "usdc": 3517063.1302819867,
+    "fee": 208.39161000000004,
+    "wv": 8702.174497188713
+   }
+  ]
+ },
+ "reconciliation": {
+  "taker_orders": [
+   256958236.0,
+   256958236.0
+  ],
+  "volume": [
+   13682964386.042494,
+   13682964386.011267
+  ],
+  "fees": [
+   153035726.32690978,
+   153035726.32694
+  ]
+ },
+ "reconciles": true,
+ "variants": {
+  "main": {
+   "rebate": 23508297.51093291,
+   "fees_from_launch": 125430586.7842781,
+   "fees_whole_sample": 153035726.3269147,
+   "pct_of_fees_from_launch": 18.742077282444416,
+   "pct_of_fees_whole_sample": 15.36131338424501,
+   "takers_paid": 70683,
+   "rebate_to_2026_07_08": 10669173.000893792
+  },
+  "no_category_multipliers": {
+   "rebate": 22306123.042243034,
+   "fees_from_launch": 125430586.78427407,
+   "fees_whole_sample": 153035726.32691127,
+   "pct_of_fees_from_launch": 17.783639233552304,
+   "pct_of_fees_whole_sample": 14.575761867913917,
+   "takers_paid": 56348,
+   "rebate_to_2026_07_08": 10116684.663926784
+  },
+  "window_includes_the_day": {
+   "rebate": 24924021.55912713,
+   "fees_from_launch": 125430586.7842774,
+   "fees_whole_sample": 153035726.32691118,
+   "pct_of_fees_from_launch": 19.870768524740196,
+   "pct_of_fees_whole_sample": 16.286407205259408,
+   "takers_paid": 77110,
+   "rebate_to_2026_07_08": 11601191.55798339
+  },
+  "tiers_start_from_zero_at_launch": {
+   "rebate": 22435751.308900192,
+   "fees_from_launch": 125430586.78428057,
+   "fees_whole_sample": 153035726.32691646,
+   "pct_of_fees_from_launch": 17.886985849381297,
+   "pct_of_fees_whole_sample": 14.660466446228847,
+   "takers_paid": 62889,
+   "rebate_to_2026_07_08": 9596626.798860848
+  }
+ },
+ "by_rate": [
+  {
+   "rate": 0.0,
+   "takers": 933804,
+   "fees": 13762043.514870983,
+   "rebate": 0.0
+  },
+  {
+   "rate": 0.03,
+   "takers": 68353,
+   "fees": 17897149.11224007,
+   "rebate": 536914.4733671979
+  },
+  {
+   "rate": 0.08,
+   "takers": 14149,
+   "fees": 30105636.902410313,
+   "rebate": 2408450.9521927927
+  },
+  {
+   "rate": 0.18,
+   "takers": 1542,
+   "fees": 22736615.486679986,
+   "rebate": 4092590.7876024004
+  },
+  {
+   "rate": 0.32,
+   "takers": 277,
+   "fees": 18180915.644110005,
+   "rebate": 5817893.006115198
+  },
+  {
+   "rate": 0.44,
+   "takers": 56,
+   "fees": 12027746.172240004,
+   "rebate": 5292208.3157856
+  },
+  {
+   "rate": 0.5,
+   "takers": 12,
+   "fees": 10720479.951740006,
+   "rebate": 5360239.975870003
+  }
+ ],
+ "by_highest_tier_reached": [
+  {
+   "max_rate": 0.0,
+   "takers": 1070368,
+   "fees": 11459909.502360344,
+   "rebate": 0.0,
+   "volume": 1941801710.7338598
+  },
+  {
+   "max_rate": 0.03,
+   "takers": 56516,
+   "fees": 17326473.541230008,
+   "rebate": 282546.0376947002,
+   "volume": 1968671448.1874595
+  },
+  {
+   "max_rate": 0.08,
+   "takers": 12805,
+   "fees": 36234488.55645999,
+   "rebate": 1865750.034821797,
+   "volume": 3349498325.1421256
+  },
+  {
+   "max_rate": 0.18,
+   "takers": 1301,
+   "fees": 29061556.894249998,
+   "rebate": 3279606.547630699,
+   "volume": 2368381677.7586737
+  },
+  {
+   "max_rate": 0.32,
+   "takers": 227,
+   "fees": 24194144.331670005,
+   "rebate": 5142883.757564601,
+   "volume": 1626419045.4967637
+  },
+  {
+   "max_rate": 0.44,
+   "takers": 45,
+   "fees": 17164483.44782,
+   "rebate": 5470602.9323334005,
+   "volume": 1066322041.770097
+  },
+  {
+   "max_rate": 0.5,
+   "takers": 12,
+   "fees": 17594670.05315,
+   "rebate": 7466908.200888,
+   "volume": 1361870136.9143429
+  }
+ ],
+ "by_volume_decile": [
+  {
+   "sz": 1,
+   "takers": 114128,
+   "volume": 393271.9600310065,
+   "fees": 9150.779310000413,
+   "rebate": 0.0,
+   "gross_rate_pct": 2.3268323806454303,
+   "net_rate_pct": 2.3268323806454303,
+   "gross_rate_pct_from_launch": 2.5276533541922133,
+   "net_rate_pct_from_launch": 2.5276533541922133,
+   "takers_paid": 0
+  },
+  {
+   "sz": 2,
+   "takers": 114128,
+   "volume": 1206344.0395429225,
+   "fees": 25711.86403000096,
+   "rebate": 0.0,
+   "gross_rate_pct": 2.1313873312411817,
+   "net_rate_pct": 2.1313873312411817,
+   "gross_rate_pct_from_launch": 2.288197340331513,
+   "net_rate_pct_from_launch": 2.288197340331513,
+   "takers_paid": 0
+  },
+  {
+   "sz": 3,
+   "takers": 114128,
+   "volume": 2445159.301914783,
+   "fees": 39299.61307000027,
+   "rebate": 0.0,
+   "gross_rate_pct": 1.6072414193719438,
+   "net_rate_pct": 1.6072414193719438,
+   "gross_rate_pct_from_launch": 1.627047142498867,
+   "net_rate_pct_from_launch": 1.627047142498867,
+   "takers_paid": 0
+  },
+  {
+   "sz": 4,
+   "takers": 114128,
+   "volume": 4596000.206368359,
+   "fees": 74735.46636999931,
+   "rebate": 0.0,
+   "gross_rate_pct": 1.6260979768113055,
+   "net_rate_pct": 1.6260979768113055,
+   "gross_rate_pct_from_launch": 1.7099411342759216,
+   "net_rate_pct_from_launch": 1.7099411342759216,
+   "takers_paid": 0
+  },
+  {
+   "sz": 5,
+   "takers": 114127,
+   "volume": 9236038.73250303,
+   "fees": 161355.71486999918,
+   "rebate": 0.0,
+   "gross_rate_pct": 1.7470229342170662,
+   "net_rate_pct": 1.7470229342170662,
+   "gross_rate_pct_from_launch": 1.8458406931546794,
+   "net_rate_pct_from_launch": 1.8458406931546794,
+   "takers_paid": 0
+  },
+  {
+   "sz": 6,
+   "takers": 114127,
+   "volume": 19501305.760254078,
+   "fees": 313675.04706000176,
+   "rebate": 0.0,
+   "gross_rate_pct": 1.608482277629367,
+   "net_rate_pct": 1.608482277629367,
+   "gross_rate_pct_from_launch": 1.7153481890138758,
+   "net_rate_pct_from_launch": 1.7153481890138758,
+   "takers_paid": 0
+  },
+  {
+   "sz": 7,
+   "takers": 114127,
+   "volume": 41885529.00706259,
+   "fees": 577888.7618200026,
+   "rebate": 0.0,
+   "gross_rate_pct": 1.3796859572253726,
+   "net_rate_pct": 1.3796859572253726,
+   "gross_rate_pct_from_launch": 1.4500453522278751,
+   "net_rate_pct_from_launch": 1.4500453522278751,
+   "takers_paid": 0
+  },
+  {
+   "sz": 8,
+   "takers": 114127,
+   "volume": 95465279.20009796,
+   "fees": 1256612.2600399882,
+   "rebate": 2.9629274999999993,
+   "gross_rate_pct": 1.3163029224542389,
+   "net_rate_pct": 1.316299818783957,
+   "gross_rate_pct_from_launch": 1.4389500742532955,
+   "net_rate_pct_from_launch": 1.438945426215425,
+   "takers_paid": 31
+  },
+  {
+   "sz": 9,
+   "takers": 114127,
+   "volume": 311437616.8270963,
+   "fees": 4296983.580059951,
+   "rebate": 7632.718192499984,
+   "gross_rate_pct": 1.3797252958192097,
+   "net_rate_pct": 1.3772744941882886,
+   "gross_rate_pct_from_launch": 1.5620540768317854,
+   "net_rate_pct_from_launch": 1.5583231035242096,
+   "takers_paid": 10453
+  },
+  {
+   "sz": 10,
+   "takers": 114127,
+   "volume": 13196797840.968687,
+   "fees": 146280313.24030888,
+   "rebate": 23500661.829813197,
+   "gross_rate_pct": 1.1084530884165718,
+   "net_rate_pct": 0.9303745718475238,
+   "gross_rate_pct_from_launch": 1.1791776486648093,
+   "net_rate_pct_from_launch": 0.9490817450266803,
+   "takers_paid": 60199
+  }
+ ],
+ "concentration": {
+  "top1pct_payers_share_of_fees_pct": 80.44266685802663,
+  "top1pct_payers_share_of_net_fees_pct": 77.20992745247756,
+  "top1pct_payers_share_of_rebate_pct": 98.2546084943117,
+  "top10pct_payers_share_of_rebate_pct": 99.99990264194676,
+  "fee_payers": 1073927,
+  "top100_payers_share_of_rebate_pct": 64.11947594779181
+ },
+ "rq2_correctors": {
+  "n": 31487,
+  "taker_fees": 48260511.60980999,
+  "taker_rebate": 11554566.218368705,
+  "paid": 11344,
+  "taker_fees_from_launch": 41487112.105829954,
+  "median_rebate_over_fees": 0.0,
+  "taker_volume": 4335259258.288914,
+  "rebate_pct_of_their_fees": 23.942071546585076,
+  "rebate_pct_of_their_fees_from_launch": 27.85097740448655,
+  "share_of_all_taker_rebate_pct": 49.15101237337537,
+  "share_of_all_taker_fees_pct": 31.535454346594403,
+  "top100_share_of_their_rebate_pct": 89.5512211971246
+ }
+}

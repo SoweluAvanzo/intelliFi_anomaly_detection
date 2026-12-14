@@ -11,7 +11,18 @@ inflated ~4.5%, flagged in the output). The window dedup over the full tape is w
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 from . import config as _cfg
+
+
+def _shown(source: str) -> str:
+    """`source` as recorded in the result: relative to the project folder, so result files carry no machine path."""
+    p = Path(source)
+    try:
+        return p.resolve().relative_to(_cfg.PARQUET_DIR.resolve().parents[1]).as_posix()
+    except ValueError:
+        return p.name
 
 
 def _tape() -> str:
@@ -73,6 +84,6 @@ def compute(con, source: str = "tape") -> dict:
       SELECT round(sum(n) OVER (ORDER BY b)::DOUBLE/sum(n) OVER (),5) x,
              round(sum(f) OVER (ORDER BY b)/sum(f) OVER (),6) y FROM g ORDER BY b""").df()
 
-    return {"scope": "whole v2 tape" if source == "tape" else source, "overall": overall,
+    return {"scope": "whole v2 tape" if source == "tape" else _shown(source), "overall": overall,
             "by_size": by_size, "by_price": by_price, "concentration": conc, "lorenz": lorenz,
             "note": "effective rates and shares are dedup-invariant; absolute dollar totals are undeduped (~+4.5% vs deduped)"}
