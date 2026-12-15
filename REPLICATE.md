@@ -20,12 +20,14 @@ polymarket-dataset/
 ├── REPLICATE.md                        ← this guide
 ├── README.md                           ← dataset orientation
 ├── DATA_DICTIONARY.md                  ← every table and column, with units and gotchas
-├── polymarket_code.tar.gz              ← the full pipeline (src/, scripts/, notebooks/, specs)
+├── polymarket_code.tar.gz              ← the full pipeline (src/, scripts/, docs/, tests/)
 ├── results_json/                       ← the headline result artifacts (git repo keeps these as docs/*.json)
 ├── csv_bundle/                         ← a human-readable CSV subset of the Stage I corpus
 └── data/                               ← the analysis data (read directly by the code)
     ├── parquet/
     │   ├── tape_v2/                     ← v2 on-chain tape: ~697M OrderFilled fills, Apr–Aug 2026 (47 GB)
+    │   ├── negrisk_v1/  negrisk_v2/     ← fills of multi-outcome families, both generations (7 GB)
+    │   ├── asar/                        ← per-account stores of scripts 58, 62 and 65 (1.8 GB)
     │   ├── ctf_v2_conditions.parquet   ← v2 winner / resolution registry
     │   ├── ctf_resolutions_corpus.parquet
     │   ├── clob_markets/               ← token → market join + category tags
@@ -34,7 +36,8 @@ polymarket-dataset/
     │   ├── onchain_transfers/           ← USDC + ERC-1155 transfers for the universe wallets
     │   ├── wallet_fills/                ← per-wallet v2 fill histories
     │   ├── entity/                      ← account-type classification (EOA / proxy / Gnosis Safe)
-    │   └── markets/ trades/ holders/ prices_history/ universe.parquet   ← Stage I feed corpus
+    │   └── markets/ trades/ holders/ universe.parquet   ← Stage I feed corpus
+    ├── export/                          ← intermediate files of scripts 38, 47, 48, 50, 51, 52 (3 GB)
     └── external/
         └── polymarket_v1/              ← public Polymarket-v1 archive, ~746M maker fills (24 GB)
 ```
@@ -58,11 +61,11 @@ whole dataset with rclone's HTTP backend driven by the manifest (resumable; no k
 
 ```bash
 BASE=https://pub-2b6130581d1046399accd7722dc68ef5.r2.dev
-curl -O "$BASE/polymarket_code.tar.gz"             # the full pipeline (~2.5 MB)
+curl -O "$BASE/polymarket_code.tar.gz"             # the full pipeline (~2 MB)
 curl -O "$BASE/results_json/maker_markout.json"    # a single result artifact
 curl -O "$BASE/MANIFEST.txt"                        # the list of every object key
 
-# whole dataset (~80 GB), resumable, no credentials:
+# whole dataset (~86 GB), resumable, no credentials:
 rclone copy -P --transfers=16 --http-url "$BASE" :http: ./polymarket-dataset --files-from MANIFEST.txt
 # or only part of it, e.g. everything except the 47 GB v2 tape:
 grep -v '^data/parquet/tape_v2/' MANIFEST.txt > small.txt
@@ -112,13 +115,13 @@ rclone lsf r2:polymarket-dataset          # same remote name "r2:", now backed b
 
 ### Download
 ```bash
-# everything (~80 GB) — resumable; if it stops, re-run the same command to continue
+# everything (~86 GB) — resumable; if it stops, re-run the same command to continue
 rclone copy -P --transfers=16 r2:polymarket-dataset ./polymarket-dataset
 ```
 
 To download only part of it, add filters:
 ```bash
-# code + docs + result artifacts, without the bulk data (a few hundred MB):
+# code + docs + result artifacts, without the bulk data (about 2 GB, nearly all of it the CSV bundle):
 rclone copy -P r2:polymarket-dataset ./polymarket-dataset --exclude "data/**"
 
 # skip the 47 GB v2 tape (keep registries, on-chain, Stage I, and the v1 archive):
@@ -153,6 +156,88 @@ Anaconda install) fails to read these parquet files with `Repetition level histo
 No path configuration is required: the code anchors data at `<repo>/data`, which is exactly where the
 download placed it. (To keep the data elsewhere, set `INTELLIFI_DATA_DIR=/absolute/path/to/data`.)
 
+### Reproduce the figures and tables
+`docs/EXHIBITS.md` names, for every figure, table and quoted statistic, the script and the files behind
+it. There are three levels of effort.
+
+**With the repository alone, in seconds.** The result files under `docs/` are enough to read the two
+tables and to redraw six of the ten figure panels:
+```bash
+python scripts/66_paper_figures.py   # writes docs/paper/figures/*.png; panels whose inputs are absent are skipped and named
+```
+
+**With the intermediate files of the share, in minutes.** `data/export/`, `data/parquet/asar/` and
+`data/parquet/negrisk_v*/` hold the files that the slower steps below write. Fetch the ones a script reads,
+then run it:
+```bash
+BASE=https://pub-2b6130581d1046399accd7722dc68ef5.r2.dev
+for f in rq2_v2_wallets.parquet rq2_v2_events.parquet rq2_v2_rebates.parquet rq2_v1_wallets.parquet \
+         price_series_rq1.parquet price_series_v1.parquet episode_dynamics_p1_episodes.parquet \
+         episode_dynamics_p2_episodes.parquet episode_dynamics_v2_episodes.parquet; do
+  curl --create-dirs -o "data/export/$f" "$BASE/data/export/$f"
+done
+# the per-account stores (1.8 GB in 207 files) and the fills of multi-outcome families (7 GB)
+curl -O "$BASE/MANIFEST.txt"
+grep -E '^data/parquet/(asar|negrisk_v[12])/' MANIFEST.txt | xargs -P 8 -I{} curl -s --create-dirs -o {} "$BASE/{}"
+
+python scripts/66_paper_figures.py                                         # all ten panels
+python scripts/67_text_statistics.py --out replication_out/text_statistics.json
+diff <(python -m json.tool replication_out/text_statistics.json) <(python -m json.tool docs/text_statistics.json)
+```
+The `diff` should print nothing. A smaller download also works: `scripts/66_paper_figures.py` skips and names
+the panels whose inputs are absent, and `scripts/67_text_statistics.py` records a block as `missing_input`
+and runs the others, so the `diff` then lists those blocks and nothing else. The nine files of the `for`
+loop are enough for nine of the ten panels and four of the nine blocks. The per-account stores add the
+corrector-accounts panel and three blocks. The fills of multi-outcome families add the last two blocks.
+
+**From the trade records.** The steps below rebuild every intermediate file from
+`data/parquet/tape_v2/` and `data/external/polymarket_v1/`. Each step reads what earlier ones wrote. The
+steps that scan a whole trade record take tens of minutes or more each on a workstation.
+```bash
+run() { systemd-run --user --scope -p MemoryMax=12G -p MemorySwapMax=0 python "$@"; }
+
+# 1. profit and loss of takers, concentration, skill, fee rates
+run scripts/27_platform_wide.py;  run scripts/28_v2_platform.py
+run scripts/30_concentration.py;  run scripts/31_skill_signflip.py;  run scripts/53_skill_signflip_v2.py
+run scripts/41_fee_rate_audit.py
+
+# 2. multi-outcome families: fills, price gaps, the accounts that close them, time to close
+run scripts/46_build_negrisk_fills.py                         # -> data/parquet/negrisk_v2/
+run scripts/46_build_negrisk_fills.py --source archive        # -> data/parquet/negrisk_v1/
+run scripts/47_negrisk_correction.py                          # -> data/export/rq2_v2_*
+run scripts/47_negrisk_correction.py --source v1              # -> data/export/rq2_v1_*
+run scripts/51_episode_dynamics.py --source v2                # -> data/export/episode_dynamics_v2*
+run scripts/51_episode_dynamics.py --source v1                # -> episode_dynamics_v1*
+run scripts/51_episode_dynamics.py --source v1 --period p1    # -> episode_dynamics_p1*, V1 before 1 March 2026
+run scripts/51_episode_dynamics.py --source v1 --period p2    # -> episode_dynamics_p2*, V1 from 1 March 2026
+run scripts/52_fee_did.py                                     # -> data/export/fee_did.json
+
+# 3. calibration
+run scripts/38_build_price_series.py --source tape            # -> data/export/price_series_rq1.parquet
+run scripts/38_build_price_series.py --source archive         # -> data/export/price_series_v1.parquet
+run scripts/48_fee_calibration.py                             # -> data/export/calibration_*.csv
+
+# 4. fee by trader volume and price; rebates; the three reward rules
+run scripts/49_fee_incidence.py                               # -> docs/fee_incidence_platform.json
+run scripts/50_maker_rebate.py                                # -> data/export/rq2_v2_rebates.parquet
+run scripts/58_asar_extract.py --memory-limit 3GB --threads 4 # -> data/parquet/asar/
+run scripts/59_asar_model.py                                  # -> docs/asar_rq3.json
+run scripts/60_asar_markout.py --memory-limit 3GB --threads 4
+run scripts/61_asar_repaired_rule.py --memory-limit 3GB       # -> docs/asar_rq3_repaired.json
+run scripts/62_rebate_tier_replay.py --memory-limit 3GB --threads 4   # -> docs/rebate_tier_replay.json
+run scripts/63_corrective_trade_fees.py                       # -> docs/corrective_trade_fees.json
+run scripts/64_exemption_abuse_test.py                        # -> docs/exemption_abuse_test.json
+run scripts/65_taker_rebate_replay.py --memory-limit 3GB --threads 4  # -> docs/taker_rebate_replay.json
+
+# 5. figures and the remaining quoted statistics
+python scripts/66_paper_figures.py
+run scripts/67_text_statistics.py
+```
+The scripts write their result files in place under `docs/`, so `git diff docs/` shows any difference
+from the recorded results. The last step of `scripts/48_fee_calibration.py` is a check on a file of the
+first stage, `data/parquet/atlas/negrisk_family_hour_sums.parquet`; it is skipped when that file is
+absent, after the calibration files are written.
+
 ### Reproduce a single result
 Each analysis script writes one JSON and is independently re-runnable. Full-population scans must be
 run with a memory cap and on-disk spill — an uncapped DuckDB scan over the full tape can exhaust
@@ -170,7 +255,8 @@ On a machine without `systemd-run`, run the script directly but keep `--memory-l
 example `--memory-limit 3GB`) and prefer a machine with ≥ 16 GB of RAM for the tape-scale jobs.
 
 ### Which script reproduces which result
-Each headline result is produced by exactly one script and saved as a JSON artifact — in `docs/*.json`
+The figures and tables are covered above and in `docs/EXHIBITS.md`. For the other analyses, each
+result is produced by exactly one script and saved as a JSON artifact — in `docs/*.json`
 in the git repo, copied to `results_json/` in the data share:
 
 | Result | Script | Output JSON |

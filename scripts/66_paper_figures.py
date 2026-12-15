@@ -15,10 +15,15 @@ Inputs (all produced by earlier scripts; nothing is recomputed from the tape her
   data/export/episode_dynamics_{v1,v2,p1,p2}.json           episodes (scripts/51)
   data/export/rq2_v2_{wallets,events,rebates}.parquet       correctors (scripts/47, 50)
 
+The two small files of scripts/48 and 51 are also kept under docs/ and are read from there when data/export/ is
+absent, so the first three figures, the reliability curve, the never-closed shares and the speed-by-volume figure
+can be drawn from the repository alone. A figure whose inputs are absent is skipped and named.
+
   .venv/bin/python scripts/66_paper_figures.py
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -38,6 +43,11 @@ DOCS, EXP = REPO / "docs", _cfg.DATA_DIR / "export"
 OUT = REPO / "docs" / "paper" / "figures"
 BLUE, ORANGE, GREEN, RED, GREY = "#0072B2", "#E69F00", "#009E73", "#D55E00", "#8C8C8C"   # Okabe-Ito
 INK, MUTE = "#222222", "#555555"
+
+
+def _exp(name: str) -> Path:
+    """A small result file: data/export/ when present, otherwise the copy kept under docs/."""
+    return EXP / name if (EXP / name).exists() else DOCS / name
 COL, HALF, THIRD = 3.5, 1.72, 2.3          # printed widths in inches
 plt.rcParams.update({
     "font.size": 7.5, "axes.labelsize": 7.5, "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 7,
@@ -165,7 +175,7 @@ def fig_corrector_accounts():
 
 
 def fig_reliability():
-    df = pd.read_csv(EXP / "calibration_reliability_1d.csv")
+    df = pd.read_csv(_exp("calibration_reliability_1d.csv"))
     fig, ax = plt.subplots(figsize=(HALF, 1.6))
     ax.plot([0, 1], [0, 1], color=GREY, lw=0.7, ls=(0, (4, 2)))
     for era, lab, c, mk in [("v1 pre-fee", "V1", BLUE, "o"), ("v2 fee", "V2", ORANGE, "s")]:
@@ -181,7 +191,7 @@ def fig_reliability():
 def fig_never_closed():
     keys = [("unconverged_rate_count", "by\ncount"), ("unconverged_rate_peak_weighted", "by gap\nsize"),
             ("unconverged_rate_volume_weighted", "by\nvolume")]
-    ed = {e: json.loads((EXP / f"episode_dynamics_{e}.json").read_text())["volume_weighting"] for e in ("v1", "v2")}
+    ed = {e: json.loads(_exp(f"episode_dynamics_{e}.json").read_text())["volume_weighting"] for e in ("v1", "v2")}
     fig, ax = plt.subplots(figsize=(HALF, 1.6))
     w = 0.36
     for j, (e, lab, c) in enumerate([("v1", "V1", BLUE), ("v2", "V2", ORANGE)]):
@@ -201,7 +211,7 @@ def fig_never_closed():
 def fig_speed_by_volume():
     fig, ax = plt.subplots(figsize=(COL, 1.9))
     for tag, lab, c, mk in [("p1", "P1", BLUE, "o"), ("p2", "P2", GREEN, "^"), ("v2", "P3", ORANGE, "s")]:
-        r = json.loads((EXP / f"episode_dynamics_{tag}.json").read_text())["duration_vs_volume"]
+        r = json.loads(_exp(f"episode_dynamics_{tag}.json").read_text())["duration_vs_volume"]
         d = r["by_volume_decile"]
         ax.plot([q["med_vol"] for q in d], [q["med_dur_min"] for q in d], color=c, marker=mk, ms=3,
                 label=f"{lab}  (β = {r['overall']['beta_logvol']:.2f})".replace("-", "−"))
@@ -244,11 +254,17 @@ def fig_corrector_profile():
 
 
 def main() -> int:
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
-    fig_taker_pnl(); fig_fee_rate_by_decile(); fig_fee_lorenz()
-    a = fig_corrector_accounts()
-    print("  corrector accounts:", {k: (round(v / 1e6, 2) if v is not None else None) for k, v in a.items()})
-    fig_reliability(); fig_never_closed(); fig_speed_by_volume(); fig_corrector_profile()
+    for f in (fig_taker_pnl, fig_fee_rate_by_decile, fig_fee_lorenz, fig_corrector_accounts, fig_reliability, fig_never_closed,
+              fig_speed_by_volume, fig_corrector_profile):
+        try:
+            a = f()
+        except (FileNotFoundError, duckdb.IOException) as e:
+            print(f"  skipped {f.__name__}: input not found ({str(e).splitlines()[0][:140]})")
+            continue
+        if f is fig_corrector_accounts:
+            print("  corrector accounts:", {k: (round(v / 1e6, 2) if v is not None else None) for k, v in a.items()})
     return 0
 
 

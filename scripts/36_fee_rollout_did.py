@@ -36,6 +36,8 @@ from intellifi.archive import register_archive_views      # noqa: E402
 from intellifi import config as _cfg                       # noqa: E402
 
 ATLAS_MAP = _cfg.PARQUET_DIR / "atlas" / "category_to_feeclass_mapping.csv"
+if not ATLAS_MAP.exists():          # the copy kept with the code
+    ATLAS_MAP = Path(__file__).resolve().parents[1] / "docs" / "category_to_feeclass_mapping.csv"
 SMALL_ORDER = 10.0
 
 

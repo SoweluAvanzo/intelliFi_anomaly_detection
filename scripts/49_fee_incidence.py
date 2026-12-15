@@ -41,6 +41,8 @@ def _ser(rep: dict) -> dict:
 
 
 def main() -> int:
+    import argparse
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     tmp = _cfg.DATA_DIR / "_s49_tmp"
     shutil.rmtree(tmp, ignore_errors=True); tmp.mkdir(parents=True)

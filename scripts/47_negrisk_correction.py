@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """RQ2 price-correction attribution + analysis on negRisk families (fee era).
 
-Reads `data/parquet/negrisk_v2/fills.parquet` (scripts/40), reconstructs each family's running
+Reads `data/parquet/negrisk_v2/fills.parquet` (scripts/46), reconstructs each family's running
 price-sum and credits the aggressor of each corrective trade, then reports concentration,
 distinctness from volume/profit, OOS persistence, and profitability net of fees.
 Writes `data/export/rq2_v2_{wallets,events}.parquet`. See `docs/FEE_EFFECTS.md`.

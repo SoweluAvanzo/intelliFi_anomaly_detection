@@ -54,6 +54,8 @@ from intellifi import config as _cfg                  # noqa: E402
 
 CLOB_TOKENS = _cfg.PARQUET_DIR / "clob_markets" / "tokens.parquet"
 ATLAS_MAP = _cfg.PARQUET_DIR / "atlas" / "category_to_feeclass_mapping.csv"
+if not ATLAS_MAP.exists():          # the copy kept with the code
+    ATLAS_MAP = Path(__file__).resolve().parents[1] / "docs" / "category_to_feeclass_mapping.csv"
 
 
 def gini(x: np.ndarray) -> float:

@@ -6,6 +6,7 @@ table, reliability curves, and the band-audit verdict to `data/export/`. See `do
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -20,6 +21,7 @@ OUT = _cfg.DATA_DIR / "export"
 
 
 def main() -> int:
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     era = fc.era_comparison()
     era.to_csv(OUT / "calibration_era_decomposition.csv", index=False)
@@ -34,7 +36,11 @@ def main() -> int:
     rc_v1 = fc.reliability_curve(v1[(v1.lifespan_days >= 7) & (v1.anchor_source == "resolved_at")], "p_1d"); rc_v1["era"] = "v1 pre-fee"
     pd.concat([rc_v1, rc_v2], ignore_index=True).to_csv(OUT / "calibration_reliability_1d.csv", index=False)
 
-    band = fc.band_audit()
+    try:
+        band = fc.band_audit()
+    except FileNotFoundError as e:      # needs data/parquet/atlas/negrisk_family_hour_sums.parquet
+        print(f"\nband audit skipped, input not found: {e.filename}")
+        return 0
     (OUT / "negrisk_band_audit.json").write_text(json.dumps(band, indent=2))
     print("\n=== negRisk band audit (verdict) ===")
     print(json.dumps(band, indent=2))

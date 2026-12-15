@@ -12,14 +12,14 @@
    "v1_trades_after_30_march": 3742053.0,
    "v2_taker_orders": 2440766.0,
    "v2_taker_orders_with_fee": 2306083.0,
-   "v2_fees": 5285296.156770002,
+   "v2_fees": 5285296.157,
    "families": 501.0
   }
  },
  "v1_fee_share_2026": {
   "2026-01-01 to 2026-02-28": {
    "fills": 16766564,
-   "usdc": 516500461.4358069,
+   "usdc": 516500461.4,
    "pct_fills_with_fee": 0.0,
    "pct_volume_with_fee": 0.0,
    "markets": 36564,
@@ -27,7 +27,7 @@
   },
   "2026-03-01 to 2026-03-05": {
    "fills": 1796391,
-   "usdc": 63089883.33099745,
+   "usdc": 63089883.33,
    "pct_fills_with_fee": 0.01,
    "pct_volume_with_fee": 0.0,
    "markets": 9979,
@@ -35,7 +35,7 @@
   },
   "2026-03-06 to 2026-03-29": {
    "fills": 10893771,
-   "usdc": 235413367.48927462,
+   "usdc": 235413367.5,
    "pct_fills_with_fee": 2.8,
    "pct_volume_with_fee": 2.75,
    "markets": 28915,
@@ -43,7 +43,7 @@
   },
   "2026-03-30 to 2026-04-28": {
    "fills": 13788343,
-   "usdc": 237077928.72628957,
+   "usdc": 237077928.7,
    "pct_fills_with_fee": 57.45,
    "pct_volume_with_fee": 52.01,
    "markets": 44741,
@@ -167,9 +167,9 @@
  },
  "maker_rebate_correctors": {
   "correctors": 31487,
-  "pool_all_makers": 31306800.213182844,
-  "rebate_to_correctors": 9857731.226467624,
-  "their_taker_fees": 48260511.60981005,
+  "pool_all_makers": 31306800.21,
+  "rebate_to_correctors": 9857731.226,
+  "their_taker_fees": 48260511.61,
   "rebate_pct_of_their_fees": 20.43,
   "pct_with_no_rebate": 35.1,
   "median_rebate_pct_of_own_fees": 0.68,
@@ -190,29 +190,29 @@
   "correctors": {
    "as_makers": {
     "accounts": 20461,
-    "usdc": 4392511532.954016,
-    "pnl_before_fees": -3151748.3384831767,
+    "usdc": 4392511533.0,
+    "pnl_before_fees": -3151748.338,
     "fees": 88105.87128
    },
    "as_takers": {
     "accounts": 31487,
-    "usdc": 4335259258.289084,
-    "pnl_before_fees": 34366276.770675324,
-    "fees": 48260511.60980976
+    "usdc": 4335259258.0,
+    "pnl_before_fees": 34366276.77,
+    "fees": 48260511.61
    }
   },
   "all_accounts": {
    "as_makers": {
     "accounts": 401351,
-    "usdc": 13939239209.442837,
-    "pnl_before_fees": -20034244.22857654,
-    "fees": 256120.11431899737
+    "usdc": 13939239210.0,
+    "pnl_before_fees": -20034244.23,
+    "fees": 256120.1143
    },
    "as_takers": {
     "accounts": 1141274,
-    "usdc": 13682964386.02734,
-    "pnl_before_fees": 20034243.967385266,
-    "fees": 153035726.3269241
+    "usdc": 13682964390.0,
+    "pnl_before_fees": 20034243.97,
+    "fees": 153035726.3
    }
   }
  },

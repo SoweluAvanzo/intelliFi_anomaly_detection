@@ -2,8 +2,13 @@
 
 Each figure and table of the study is listed here with the script that computes it and the files it reads.
 Paths are relative to the repository root. Files under `docs/` are tracked result files. Files under `data/`
-are intermediate data written by the scripts; they are not in the repository, and `REPLICATE.md` explains
-where to obtain the inputs and in what order to run the scripts.
+are intermediate data written by the scripts; they are not in the repository. `REPLICATE.md` says which of
+them can be downloaded and gives the order in which to run the scripts.
+
+Six of the ten figure panels and both tables can be checked with the repository alone. `docs/` keeps copies
+of the small files they need: `fee_did.json`, `episode_dynamics_{v1,v2,p1,p2}.json`,
+`calibration_reliability_1d.csv` and `calibration_era_decomposition.csv`. `scripts/66_paper_figures.py` reads
+these copies when `data/export/` is absent, and skips and names the panels whose inputs are missing.
 
 Two records are used throughout. V1 is the public archive of the first-generation exchange
 (arXiv:2606.04217). V2 is the record of the second-generation exchange, crawled from its `OrderFilled`
@@ -32,7 +37,7 @@ totals of Fig. 4, which it sums from a per-account table.
 
 | Table | Shows | Result file | Written by |
 |---|---|---|---|
-| I | Regressions of log correction time on an indicator for the fee being active, with the placebo and the count of families observed with and without the fee | `data/export/fee_did.json` | `scripts/52_fee_did.py`, `src/intellifi/fee_did.py` |
+| I | Regressions of log correction time on an indicator for the fee being active, with the placebo and the count of families observed with and without the fee | `data/export/fee_did.json`, copy in `docs/fee_did.json` | `scripts/52_fee_did.py`, `src/intellifi/fee_did.py` |
 | II, volume tiers | Makers paid and rebate under the tier schedule of 20 November 2026 | `docs/rebate_tier_replay.json` | `scripts/62_rebate_tier_replay.py`, `src/intellifi/rebate.py` |
 | II, adjusted rebate | Scores, their stability, the cost of raising one's own score, the share of the pool moved | `docs/asar_rq3.json`, `docs/asar_rq3_repaired.json` | `scripts/58_asar_extract.py` to `scripts/61_asar_repaired_rule.py`, `src/intellifi/asar.py` |
 | II, fee exemption | Fees waived on corrective trades and who receives the waiver | `docs/corrective_trade_fees.json` | `scripts/63_corrective_trade_fees.py`, `src/intellifi/correction.py` |

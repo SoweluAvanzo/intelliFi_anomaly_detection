@@ -1,0 +1,120 @@
+{
+  "baseline": {
+    "n_episodes": 598537,
+    "n_families": 44548,
+    "n_treated_families": 27351,
+    "n_nevertreated_families": 17467,
+    "n_fee_active_episodes": 311691,
+    "duration_did": {
+      "fee_active": {
+        "beta": 0.1965,
+        "se": 0.0228,
+        "p": 7.42e-18,
+        "n": 576560
+      },
+      "logvol": {
+        "beta": -0.4888,
+        "se": 0.0119,
+        "p": 0.0,
+        "n": 576560
+      },
+      "interpretation": "fee effect on log10(correction seconds), net of volume/mix/time"
+    },
+    "duration_x_volume": {
+      "fee_active:logvol": {
+        "beta": -0.1456,
+        "se": 0.0218,
+        "p": 2.5e-11,
+        "n": 576560
+      },
+      "interpretation": "does the fee steepen the volume->speed gradient? (negative = faster per $ under fee)"
+    },
+    "unconverged_did": {
+      "fee_active": {
+        "beta": 0.0211,
+        "se": 0.0028,
+        "p": 5.15e-14,
+        "n": 598537
+      },
+      "interpretation": "fee effect on P(never converges), net of volume/mix/time"
+    },
+    "placebo_duration": {
+      "fee_active(pseudo)": {
+        "beta": 0.159,
+        "se": 0.0828,
+        "p": 0.0547,
+        "n": 281347
+      },
+      "expect": "~0 if the DiD is not picking up a secular trend"
+    },
+    "event_study_duration": {
+      "ref": "t=-1",
+      "coef_by_month": {
+        "0": -0.0181,
+        "1": 0.2761,
+        "2": 0.4212,
+        "3": 1.2588,
+        "4": 1.0986
+      },
+      "read": "flat before t=0 = parallel pre-trends; jump at/after t>=0 = effect"
+    },
+    "caveats": [
+      "Treatment = empirical family fee-activation; fee largely attaches at birth, so identification is mostly cross-family (treated vs never-treated) differenced over calendar months, not within-family.",
+      "Never-treated control is large in V1 but thin in V2 (94 families).",
+      "TWFE under staggered adoption; Callaway-Sant'Anna / Sun-Abraham are the robust refinement.",
+      "Un-converged DiD is a linear probability model; duration is on closed episodes (censored tail = unconv)."
+    ]
+  },
+  "refined": {
+    "window": "V1, start>=2026-01-01",
+    "n_episodes": 243062,
+    "n_treated_families": 4009,
+    "n_nevertreated_families": 8311,
+    "treated_families_with_within_variation": 0,
+    "duration_did_pooled": {
+      "fee_active": {
+        "beta": 0.1876,
+        "se": 0.0259,
+        "p": 4.03e-13,
+        "n": 239895
+      }
+    },
+    "duration_x_volume_pooled": {
+      "fee_active:logvol": {
+        "beta": -0.039,
+        "se": 0.026,
+        "p": 0.133,
+        "n": 239895
+      }
+    },
+    "duration_within_family_fe": {
+      "note": "only 0 within-variation families \u2014 within DiD underpowered"
+    },
+    "unconverged_did_pooled": {
+      "fee_active": {
+        "beta": 0.004,
+        "se": 0.0018,
+        "p": 0.028,
+        "n": 243062
+      }
+    },
+    "placebo_level": {
+      "beta": 0.0979,
+      "se": 0.0522,
+      "p": 0.0607,
+      "n": 155652
+    },
+    "placebo_interaction": {
+      "beta": -0.0323,
+      "se": 0.0412,
+      "p": 0.433,
+      "n": 155652
+    },
+    "caveats": [
+      "Restricted to V1 pre-cutover rollout window to avoid the V1/V2 data-boundary confound.",
+      "logage control absorbs the long-lived-family selection the naive event-study picked up.",
+      "duration_within_family_fe uses only families observed both pre- and post-their-fee-start = the clean DiD; if few switchers (fee attaches near birth) it is the binding limit on identification.",
+      "Trust fee_active only if BOTH placebo_level and placebo_interaction are ~0."
+    ]
+  }
+}

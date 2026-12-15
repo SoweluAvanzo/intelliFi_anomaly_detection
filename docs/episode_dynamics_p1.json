@@ -1,0 +1,303 @@
+{
+  "source": "v1",
+  "closed_matches_committed": null,
+  "committed_reference": null,
+  "n_openings": 204282,
+  "n_closed": 199757,
+  "n_unconverged": 4525,
+  "unconverged_rate": 0.0222,
+  "span_days": 784.1,
+  "duration_closed": {
+    "n": 199757,
+    "median_h": 0.139,
+    "p90_h": 5.11,
+    "p99_h": 86.1,
+    "max_h": 3985.7,
+    "frac_le_1h": 0.754,
+    "frac_le_1d": 0.971,
+    "frac_le_7d": 0.994,
+    "frac_gt_30d": 0.001
+  },
+  "peak_closed_median": 0.084,
+  "peak_unconverged_median": 0.28,
+  "terminal_close_frac_relative": 0.332,
+  "resolution_coincident_frac": null,
+  "concentration_full": {
+    "n_episodes": 199512,
+    "n_correctors": 48122,
+    "gini": 0.717,
+    "top10_pct": 18.7,
+    "top100_pct": 39.1
+  },
+  "concentration_clean": {
+    "n_episodes": 132412,
+    "n_correctors": 34792,
+    "gini": 0.699,
+    "top10_pct": 21.5,
+    "top100_pct": 41.2
+  },
+  "persistence_full": {
+    "spearman_h1_h2": 0.382,
+    "n_both_halves": 2356
+  },
+  "persistence_clean": {
+    "spearman_h1_h2": 0.369,
+    "n_both_halves": 1341
+  },
+  "clean_n": 132539,
+  "economics_of_unconverged": {
+    "closed_families": {
+      "median_vol_usd": 66710.5094,
+      "median_n_wallets": 581.0,
+      "median_n_cand": 7.0,
+      "median_peak": 0.084
+    },
+    "unconverged_families": {
+      "median_vol_usd": 6040.2515,
+      "median_n_wallets": 68.0,
+      "median_n_cand": 3.0,
+      "median_peak": 0.28,
+      "median_last_gap": 0.12
+    },
+    "why": {
+      "frac_still_wide_gt_high": 0.826,
+      "frac_nobody_tried": 0.162,
+      "frac_went_stale_gt48h": 0.105,
+      "frac_resolution_ended": null,
+      "median_corr_mag_when_tried": 0.1765
+    },
+    "reason_breakdown": {
+      "tried_insufficient": 0.758,
+      "went_stale": 0.105,
+      "thin_ignored": 0.084,
+      "other": 0.053
+    },
+    "unconverged_vol_vs_closed_ratio": 0.091
+  },
+  "composition": {
+    "n_families": 16041,
+    "n_families_ge3cand": 14859,
+    "active_days": 797,
+    "active_families_per_day_mean": 244.7,
+    "active_families_per_day_median": 177.0,
+    "fills_per_day_mean": 66316.0,
+    "fills_per_active_family_day": 270.97,
+    "median_family_lifespan_days": 5.463,
+    "p90_family_lifespan_days": 31.26,
+    "total_active_family_days": 195058,
+    "episodes_per_active_family_day": 1.0241,
+    "openings_per_active_family_day": 1.0473,
+    "by_category": {
+      "sports": {
+        "active_family_days": 79536,
+        "episodes": 50824,
+        "episodes_per_active_family_day": 0.639,
+        "fills_per_active_family_day": 281.17,
+        "median_lifespan_days": 4.026,
+        "feerate": 0.05
+      },
+      "politics": {
+        "active_family_days": 51660,
+        "episodes": 40050,
+        "episodes_per_active_family_day": 0.7753,
+        "fills_per_active_family_day": 368.3,
+        "median_lifespan_days": 21.905,
+        "feerate": 0.04
+      },
+      "awards": {
+        "active_family_days": 9288,
+        "episodes": 2351,
+        "episodes_per_active_family_day": 0.2531,
+        "fills_per_active_family_day": 68.25,
+        "median_lifespan_days": 18.877,
+        "feerate": 0.05
+      },
+      "crypto": {
+        "active_family_days": 8581,
+        "episodes": 30147,
+        "episodes_per_active_family_day": 3.5132,
+        "fills_per_active_family_day": 258.32,
+        "median_lifespan_days": 5.659,
+        "feerate": 0.07
+      },
+      "weather": {
+        "active_family_days": 6036,
+        "episodes": 34172,
+        "episodes_per_active_family_day": 5.6614,
+        "fills_per_active_family_day": 244.8,
+        "median_lifespan_days": 2.592,
+        "feerate": 0.05
+      },
+      "business": {
+        "active_family_days": 5193,
+        "episodes": 4141,
+        "episodes_per_active_family_day": 0.7974,
+        "fills_per_active_family_day": 207.1,
+        "median_lifespan_days": 31.681,
+        "feerate": 0.05
+      },
+      "movies": {
+        "active_family_days": 4134,
+        "episodes": 4998,
+        "episodes_per_active_family_day": 1.209,
+        "fills_per_active_family_day": 87.57,
+        "median_lifespan_days": 6.923,
+        "feerate": 0.05
+      },
+      "finance": {
+        "active_family_days": 3051,
+        "episodes": 1928,
+        "episodes_per_active_family_day": 0.6319,
+        "fills_per_active_family_day": 53.57,
+        "median_lifespan_days": 6.747,
+        "feerate": 0.04
+      }
+    },
+    "corrective_usd_total_musd": 51.9,
+    "corrective_usd_per_active_family_day": 266.1,
+    "mean_corrective_usd_per_closed_episode": 259.8
+  },
+  "duration_vs_volume": {
+    "overall": {
+      "beta_logvol": -0.2502,
+      "se_clustered": 0.0173,
+      "p": 3.51e-47,
+      "r2": 0.123,
+      "n": 199757
+    },
+    "by_feerate": {
+      "0.04": {
+        "beta_logvol": -0.3255,
+        "se_clustered": 0.0334,
+        "p": 1.85e-22,
+        "r2": 0.171,
+        "n": 42121
+      },
+      "0.05": {
+        "beta_logvol": -0.2448,
+        "se_clustered": 0.0226,
+        "p": 2.91e-27,
+        "r2": 0.12,
+        "n": 127407
+      },
+      "0.07": {
+        "beta_logvol": -0.4394,
+        "se_clustered": 0.0268,
+        "p": 3.12e-60,
+        "r2": 0.198,
+        "n": 30147
+      }
+    },
+    "by_volume_decile": [
+      {
+        "vdec": 0,
+        "med_dur_min": 44.67,
+        "med_vol": 3314.55,
+        "n": 19979
+      },
+      {
+        "vdec": 1,
+        "med_dur_min": 21.17,
+        "med_vol": 8736.33,
+        "n": 19993
+      },
+      {
+        "vdec": 2,
+        "med_dur_min": 13.57,
+        "med_vol": 17319.9,
+        "n": 19976
+      },
+      {
+        "vdec": 3,
+        "med_dur_min": 9.13,
+        "med_vol": 28955.99,
+        "n": 19961
+      },
+      {
+        "vdec": 4,
+        "med_dur_min": 7.77,
+        "med_vol": 50424.84,
+        "n": 19975
+      },
+      {
+        "vdec": 5,
+        "med_dur_min": 6.23,
+        "med_vol": 88145.86,
+        "n": 20145
+      },
+      {
+        "vdec": 6,
+        "med_dur_min": 4.43,
+        "med_vol": 158863.73,
+        "n": 19815
+      },
+      {
+        "vdec": 7,
+        "med_dur_min": 3.13,
+        "med_vol": 290849.67,
+        "n": 19997
+      },
+      {
+        "vdec": 8,
+        "med_dur_min": 3.17,
+        "med_vol": 617664.27,
+        "n": 19954
+      },
+      {
+        "vdec": 9,
+        "med_dur_min": 5.37,
+        "med_vol": 3461127.28,
+        "n": 19962
+      }
+    ]
+  },
+  "volume_weighting": {
+    "concentration_count": {
+      "gini": 0.717,
+      "top100_pct": 39.1
+    },
+    "concentration_dollar": {
+      "gini": 0.94,
+      "top100_pct": 42.9,
+      "total_corrective_usd_musd": 15.13
+    },
+    "distinctness_vs_volume": {
+      "spearman_count_win_vs_vol": 0.169,
+      "spearman_dollar_corr_vs_vol": 0.17
+    },
+    "unconverged_rate_count": 0.0222,
+    "unconverged_rate_volume_weighted": 0.0006,
+    "unconverged_rate_peak_weighted": 0.0627,
+    "median_top_corr_usd_closed": 8.208
+  },
+  "fee_tier_breakdown": {
+    "0.0": {
+      "n_openings": 78,
+      "n_closed": 78,
+      "unconverged_rate": 0.0,
+      "median_dur_h": 1.488,
+      "median_peak": 0.0934
+    },
+    "0.04": {
+      "n_openings": 42481,
+      "n_closed": 42121,
+      "unconverged_rate": 0.0085,
+      "median_dur_h": 0.165,
+      "median_peak": 0.076
+    },
+    "0.05": {
+      "n_openings": 131143,
+      "n_closed": 127407,
+      "unconverged_rate": 0.0285,
+      "median_dur_h": 0.148,
+      "median_peak": 0.09
+    },
+    "0.07": {
+      "n_openings": 30575,
+      "n_closed": 30147,
+      "unconverged_rate": 0.014,
+      "median_dur_h": 0.089,
+      "median_peak": 0.0772
+    }
+  }
+}

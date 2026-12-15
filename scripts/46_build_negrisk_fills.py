@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Build the negRisk YES-token map and extract its OrderFilled fills from the v2 tape (fee era).
 
-Durable substrate for RQ2 price-correction attribution (scripts/41). Writes
+Durable substrate for RQ2 price-correction attribution (scripts/47). Writes
 `data/parquet/negrisk_v2/{map,fills}.parquet`. Pure transform of cached data (no network).
 
 MEMORY-SAFE: file-backed DuckDB + spill. Launch inside a scope:

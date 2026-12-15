@@ -178,7 +178,8 @@ def correctors_by_role(con) -> dict:
 def episode_frequency(con) -> dict:
     out = {}
     for e in ("v1", "v2"):                                 # scripts/51
-        d = json.loads((EX / f"episode_dynamics_{e}.json").read_text())
+        p = EX / f"episode_dynamics_{e}.json"
+        d = json.loads((p if p.exists() else ROOT / "docs" / p.name).read_text())
         c = d["composition"]
         bc = c["by_category"]
         fd = sum(v["active_family_days"] for v in bc.values())
@@ -192,6 +193,17 @@ def episode_frequency(con) -> dict:
                                   for k, v in sorted(bc.items(), key=lambda kv: -kv[1]["active_family_days"])[:6]}}
     out["active_families_per_day_ratio"] = round(out["v2"]["active_families_per_day"] / out["v1"]["active_families_per_day"], 2)
     return out
+
+
+def _sig(x, n: int = 10):
+    """Keep n significant digits: sums computed in parallel differ in their last digits from run to run."""
+    if isinstance(x, dict):
+        return {k: _sig(v, n) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_sig(v, n) for v in x]
+    if isinstance(x, float) and x != 0 and np.isfinite(x):
+        return float(f"{x:.{n}g}")
+    return x
 
 
 BLOCKS = [fee_status_at_migration, v1_fee_share_2026, slope_by_subperiod, sports_rate_by_day, calibration_week_markets,
@@ -218,7 +230,8 @@ def main() -> None:
         except (FileNotFoundError, duckdb.IOException) as e:
             res[f.__name__] = {"missing_input": str(e).split("\n")[0][:200].replace(str(ROOT) + "/", "")}
         print(f"{f.__name__}: {time.time() - t0:.0f}s", flush=True)
-    out_path.write_text(json.dumps(res, indent=1) + "\n")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(_sig(res), indent=1) + "\n")
     print("wrote", out_path.relative_to(ROOT) if out_path.is_relative_to(ROOT) else out_path)
 
 

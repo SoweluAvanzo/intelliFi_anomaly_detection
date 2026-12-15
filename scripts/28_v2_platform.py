@@ -42,6 +42,8 @@ TAPE = "data/parquet/tape_v2/**/*.parquet"
 REG = "data/parquet/ctf_v2_conditions.parquet"
 CLOB = "data/parquet/clob_markets/tokens.parquet"
 ATLAS_MAP = _cfg.PARQUET_DIR / "atlas" / "category_to_feeclass_mapping.csv"
+if not ATLAS_MAP.exists():          # the copy kept with the code
+    ATLAS_MAP = Path(__file__).resolve().parents[1] / "docs" / "category_to_feeclass_mapping.csv"
 STEP = 250_000
 
 

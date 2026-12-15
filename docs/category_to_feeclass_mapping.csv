@@ -1,0 +1,1070 @@
+category,cls,n_cls,notional,n_markets
+Sports,sports,1,6226308643.033563,197040
+Up or Down,crypto_updown,1,2993801872.551941,179440
+Crypto,crypto_updown,2,1146624818.883501,31267
+Esports,esports_tennis,1,1125730470.0286043,104623
+Geopolitics,geopolitics_world,1,718148836.5348922,812
+Politics,politics_us,1,709378391.5931449,7037
+Bitcoin,crypto_updown,2,687270215.215143,13550
+Tennis,esports_tennis,1,477357471.20277894,44287
+Culture,culture,1,440003429.81813896,6004
+Trump,politics_us,1,355622091.7493,2252
+Games,esports_tennis,1,267506815.32122195,14494
+Crypto Prices,crypto_updown,1,232956229.30323493,13117
+Ethereum,crypto_updown,2,228141090.27644,13925
+World,geopolitics_world,1,205658880.600062,907
+Iran,geopolitics_world,1,171475836.98802304,317
+Weather,weather,1,170729759.54198602,27339
+Jerome Powell,finance_macro,1,158023206.19744396,124
+Economy,finance_macro,1,139724890.44257998,718
+United States,politics_us,1,135149602.744394,91
+Hide From New,crypto_updown,1,134329710.36075997,8826
+Gov Shutdown,finance_macro,1,129781777.213333,106
+Recurring,crypto_updown,1,126189470.10620996,6373
+Fed Rates,finance_macro,1,119592225.89479798,56
+Israel,geopolitics_world,1,114247463.56141199,273
+Middle East,geopolitics_world,1,113297732.35055798,339
+nyc,politics_us,1,99805612.70381787,48
+Solana,crypto_updown,2,82254540.83919401,5348
+Basketball,sports,1,81948546.21971399,5174
+Soccer,sports,1,76078937.87821199,3081
+Tech,tech_science,1,75929676.18720391,1416
+Movies,culture,1,73149515.35921502,1627
+Epstein,politics_us,1,69370408.79928894,100
+Foreign Policy,geopolitics_world,1,65813566.812597,24
+NYMEX Crude Oil Futures,finance,1,61083018.004319,125
+President,politics_us,1,55238848.102791004,36
+NBA,sports,1,54559396.573047,1571
+NFL,sports,1,54021392.322010025,1834
+Featured,politics_us,1,50539191.30556699,8
+Finance,finance,2,50197594.667605996,3392
+Global Elections,politics_us,1,49823722.399043985,459
+All,meta_other,3,49276273.696465045,7
+XRP,crypto_updown,2,48576231.271115996,5443
+Economic Policy,finance_macro,1,48155615.37493501,77
+NCAA,sports,1,42563803.77844099,1807
+2025 Predictions,politics_us,1,42166345.17855398,28
+Venezuela,geopolitics_world,1,39473262.705632,168
+Monad,crypto_other,1,36291367.12039902,18
+CFB,sports,1,35411036.70368099,554
+Weekly,crypto_updown,1,34605928.71875,982
+Awards,culture,1,32006021.136642996,916
+Elections,politics_us,1,31307885.376408,857
+Reza Pahlavi,geopolitics_world,1,28992793.017965,23
+Trump Presidency,politics_us,1,28087249.798249,128
+Parent For Derivative,meta_other,2,27545469.050259005,3
+Mentions,culture,1,27270137.692358002,2087
+5M,crypto_updown,1,24594285.860192988,1678
+Lighter,crypto_other,1,24504963.44672199,41
+Commodities,finance,1,24331917.668827992,183
+Premier League,sports,1,24316824.442018,200
+Monthly,crypto_updown,1,23603509.289258998,141
+Trump-Zelenskyy,geopolitics_world,1,23247043.508532,31
+Khamenei,geopolitics_world,1,21435145.793188,17
+15M,crypto_updown,1,20589358.130471,965
+Denmark,geopolitics_world,1,19524676.797854,13
+Peru,geopolitics_world,1,19399462.92362,62
+MrBeast,culture,1,19188582.09926,332
+list,culture,1,18362416.493306015,77
+box office,culture,1,18256040.840207,121
+Pre-Market,finance,1,17144248.927147992,238
+NFL Playoffs,sports,1,16014263.524678,443
+Gaza,geopolitics_world,1,15817918.317896001,39
+Music,culture,1,15794655.848975,860
+SPX,finance,1,15784193.365359997,176
+Hit Price,crypto_updown,1,15777511.183137998,105
+MLB Playoffs,sports,1,15684358.379213985,71
+league of legends,esports_tennis,1,15353334.672915997,782
+Public Sales,crypto_other,1,15025835.779790998,24
+Elon Musk,culture,1,14661166.494733999,145
+magazine,culture,1,13456264.500978995,46
+Ukraine,geopolitics_world,1,13193284.558388,181
+NHL,sports,1,13163917.009428,782
+Business,finance,1,12558824.176074,236
+World Elections,politics_us,1,12352119.65922,185
+Airdrops,crypto_other,1,12266000.642142,21
+EPL,sports,1,10522803.409295017,119
+Mojtaba,geopolitics_world,1,10459889.436898,6
+MLS,sports,1,9894231.913468,226
+AI,tech_science,1,9746607.535389,319
+MLB,sports,1,9623964.227735,483
+Trade War,finance_macro,1,9292948.779550994,52
+Trump-Machado,geopolitics_world,1,9265799.213972,36
+prize,culture,1,8909083.381100008,12
+Gemini 3,tech_science,1,8847303.291759,57
+Starmer,geopolitics_world,1,8718912.925011,54
+Pokemon,culture,1,8349667.631707,15
+Davos,geopolitics_world,1,8312004.863729999,34
+putin,geopolitics_world,1,8175512.789181999,45
+Multi Strikes,crypto_updown,2,8111478.526645999,243
+MicroStrategy,crypto_other,2,8018296.308728002,66
+YouTube,culture,1,7896836.978828999,282
+"Rewards 200, 4.5, 50",meta_other,2,7863432.002185,82
+Gold,finance,1,7646104.440055,53
+LoL Worlds 2025,esports_tennis,1,7597058.187501945,17
+Congress,politics_us,1,7362534.719917989,57
+Concacaf Nations League,sports,1,7254576.679372,45
+COMEX Gold Futures,finance,1,7238268.492333,113
+Boxing,sports,1,7159049.783460988,79
+CFB Playoffs,sports,1,6955323.260130994,71
+Romania,geopolitics_world,1,6932516.855266998,26
+Formula 1,sports,1,6836384.794377,1456
+TikTok,culture,1,6761251.549666005,13
+bundesliga,sports,1,6756988.022684001,192
+Claude 5,tech_science,1,6744433.111295999,79
+Big Tech,finance,1,6511022.507674002,412
+counter strike 2,esports_tennis,1,6434544.620260001,601
+Neg Risk,crypto_other,1,6334788.689431995,220
+Tweet Markets,culture,1,6242396.651466002,148
+Iran Ceasefire,geopolitics_world,1,6152368.960263999,36
+NJ Governor,politics_us,1,6129853.0361,16
+opinion,culture,1,6128064.976644,11
+strike,politics_us,1,6104583.566311,69
+Super Bowl LX,sports,1,6100932.353390999,52
+UFC,sports,1,6095364.618072999,232
+Metadao,crypto_other,1,6089117.094361001,45
+Strait of Hormuz,tech_science,1,5710096.323297,14
+Earnings Calls,finance,1,5615891.68169,168
+Dota 2,esports_tennis,1,5605068.283533,1134
+"Rewards 200, 4.5, 50 Deprec",meta_other,1,5387146.679225,13
+U.S. Politics,politics_us,1,5219062.207066,53
+French Election,geopolitics_world,1,5080740.622404,53
+Wimbledon,esports_tennis,1,4997605.559945,87
+Equities,finance,2,4748102.962628,909
+Vietnam,geopolitics_world,1,4724828.474381,7
+La Liga,sports,1,4724673.129983999,131
+Big Game,sports,1,4702872.144779,69
+Iran Regime,politics_us,1,4699103.3901929995,15
+2026 Winter Games,sports,1,4679981.209861003,472
+Cricket,sports,1,4666144.8107320005,650
+DeepSeek,tech_science,1,4463676.758974999,22
+ATH,crypto_other,1,4408705.080805,5
+U.S. x Iran,geopolitics_world,1,4402135.7633380005,55
+video games,esports_tennis,1,4379846.336774,11
+Mexico,finance,1,4049531.8140600026,16
+Fed,finance_macro,1,4026156.7792499997,113
+1H,crypto_updown,1,4020758.562244998,221
+Daily,crypto_updown,1,3925640.135325,252
+Courts,politics_us,1,3919539.4834169997,33
+baseball,sports,1,3902930.035245999,189
+Eurovision,culture,1,3881333.846476,140
+sea,geopolitics_world,1,3841456.4025839977,64
+internet,culture,1,3831900.14552,105
+California Midterm,politics_us,1,3788640.3584399996,23
+zelensky,geopolitics_world,1,3764869.326705,2
+OpenAI,tech_science,1,3723584.8308889996,70
+Makina,crypto_other,1,3685700.821169998,8
+"Rewards 20, 4.5, 50",meta_other,4,3637426.017672,467
+Science,tech_science,1,3532974.001841,175
+Daily Temperature,weather,1,3463330.752919001,693
+Inflation,finance_macro,1,3418976.594558,80
+IPOs,finance,1,3406553.989944,126
+NYC Mayor,politics_us,1,3402647.8006339995,113
+Aliens,culture,1,3352773.678126999,1
+free solo,tech_science,1,3349087.7439239994,10
+NCAA Basketball,sports,1,3338494.049748999,547
+Zama,crypto_other,1,3320095.0171000003,9
+Today 🚀,crypto_updown,2,3280374.474584,89
+MegaETH,crypto_other,1,3249353.407288002,2
+primary elections,politics_us,1,3243863.592093,329
+Ripple,crypto_updown,2,3198405.634278,715
+Earnings,finance,1,3083955.284709,371
+Trump Cabinet,politics_us,1,3028991.084929,109
+Mamdani,politics_us,1,2904227.0973859993,36
+Ukraine Peace Deal,politics_us,1,2902015.638179,3
+maduro,geopolitics_world,1,2862823.072982,24
+Sliwa,politics_us,1,2823122.5475180005,1
+Russia,geopolitics_world,1,2747721.153662999,33
+Pandemics,politics_us,1,2722720.7563759997,29
+Trump-Putin,geopolitics_world,1,2715766.554213,8
+Climate & Science,tech_science,1,2617769.365658,64
+COMEX Silver Futures,meta_other,2,2605526.262732,67
+UEF Qualifiers,sports,1,2604881.2639170005,45
+Japan,geopolitics_world,1,2568208.521197,46
+Derivatives,finance,1,2520242.988218,51
+Israel x Iran,politics_us,1,2507988.996459,26
+Main Election,politics_us,1,2502071.236337,49
+China,geopolitics_world,1,2467428.1640939997,53
+NVDA,finance,1,2377939.670504,965
+Africa Cup of Nations,sports,1,2348599.6398010002,44
+Satoshi,crypto_other,1,2272670.1344730007,12
+badbunny,culture,1,2271944.3406809997,7
+International Cricket,sports,1,2259200.3573370003,171
+Chess,sports,1,2195303.9136290005,360
+us,meta_other,1,2193447.43688,2
+World Series,sports,1,2174013.751531,15
+AMZN,finance,1,2160687.6350249997,972
+NFLX,finance,1,2137281.649605,709
+TSLA,finance,1,2125818.159835,948
+LMB,sports,1,2111075.160689993,20
+AAPL,finance,1,2001405.034979,917
+SpaceX,tech_science,1,1984178.846441,54
+GOOGL,finance,1,1968638.799652,926
+Celebrities,culture,1,1968386.666747,135
+Minnesota Unrest,politics_us,1,1948937.44025,31
+Brazil,geopolitics_world,1,1914524.469126,70
+Macro Indicators,finance_macro,1,1895187.334159,207
+MSFT,finance,1,1893686.791184,969
+Hockey,sports,1,1814877.3616969995,166
+lol,tech_science,1,1789902.360203,19
+Apple,finance,1,1731691.3439310002,213
+Daily Strikes,tech_science,1,1707297.648246,28
+football,sports,1,1696424.306222,603
+Fidesz,geopolitics_world,1,1655922.367011,9
+France,finance,1,1618984.6862279999,93
+Meta,finance,1,1614118.007348,968
+Enrich,politics_us,1,1603816.1185929999,4
+Hezbollah,geopolitics_world,1,1602033.5629559997,16
+Indicies,finance,1,1595253.415287,147
+Depreciated3,finance,2,1576405.513872,74
+transit,tech_science,1,1564420.8082219998,1
+Parlays,finance,1,1547821.5081599993,36
+Hungary Election,geopolitics_world,1,1523810.113249,20
+Grand Prix,sports,1,1520868.99381,74
+Ligue 1,sports,1,1480892.846196,192
+FDV,crypto_other,1,1473989.6077360006,97
+OPEN,finance,1,1449153.0928340002,715
+Canada,finance,1,1393663.2651900004,52
+London,geopolitics_world,1,1361382.595292,134
+Depreciated9,meta_other,1,1359408.243026,22
+google,finance,1,1327404.6378440005,13
+US Election,politics_us,1,1322692.108272,98
+IPO,finance,1,1316803.7280519998,45
+netflix,finance,1,1316422.080865,378
+Depreciated4,finance,4,1313752.343027,265
+andrew tate,culture,1,1277616.309737,176
+UFC 325,sports,1,1267826.3299100003,45
+hyperliquid,crypto_other,1,1253607.457902,33
+S&P 500,meta_other,4,1246119.429465,39
+Midterms,politics_us,1,1244062.8122430001,165
+Senate,politics_us,1,1234648.6617110001,14
+Bolivia,geopolitics_world,1,1219103.6609650005,11
+Stablecoins,crypto_other,1,1211236.0917200001,6
+Grammys,culture,1,1194966.503822,202
+Macro Geopolitics,politics_us,1,1188437.943519,2
+shutdown,finance_macro,1,1182791.4832459996,1
+Russia Capture,politics_us,1,1175629.6177579998,11
+Thailand-Cambodia,geopolitics_world,1,1115718.9350389994,20
+Ukraine Map,politics_us,1,1109672.928299,32
+Claude,tech_science,1,1108557.072836,17
+Military Actions,politics_us,1,1100716.9006909998,8
+houthi,geopolitics_world,1,1096466.12036,3
+Game Specials,culture,1,1074718.4815260002,37
+Space,tech_science,1,1062822.680566,39
+New York City,politics_us,1,1049319.3041700001,109
+South Korea,meta_other,4,1047678.0881439999,46
+counter-strike,esports_tennis,1,998359.8861460005,16
+Crypto Summit,crypto_other,1,975943.9279749999,4
+EFL Championship,sports,1,973025.060509999,71
+Clavicular,culture,1,964002.9824740004,5
+Oil,finance,1,947578.393558,25
+Weather & Science,weather,1,940603.175416,13
+Australian A-League,sports,1,935348.6630899998,42
+election,politics_us,1,930851.9844299997,15
+SOTU,politics_us,1,904933.0284239999,27
+Poland,geopolitics_world,1,886669.8528839999,2
+PLTR,finance,1,846336.525399,653
+UK,geopolitics_world,1,843353.567976,191
+Continental Futures,finance,1,839441.4176820001,6
+Token Sales,crypto_other,1,822249.601964,15
+hack,geopolitics_world,1,812839.249184,12
+Champions League,sports,1,804485.068153,72
+Afcon,sports,1,802238.2256059994,3
+Tariffs,finance_macro,1,801298.898274,6
+Christmas,culture,1,789306.480272,14
+Medal Count,sports,1,786267.247478,12
+Allah,geopolitics_world,1,776880.272723,1
+CPI,finance_macro,1,757973.4548269999,74
+Tesla,finance,1,751558.441306,21
+skr,politics_us,1,735940.936752,8
+Reality TV,culture,1,723884.732922,205
+climate,tech_science,1,710698.819475,12
+DHS,politics_us,1,708965.9117950001,38
+Bolivia Elections,geopolitics_world,1,707850.026032,33
+2026 NBA Playoffs,sports,1,694522.0135539997,93
+"Rewards 50, 4.5, 20",meta_other,1,685181.739468,80
+exchange,meta_other,1,677178.180383,3
+Darts,sports,1,672391.068549,123
+Trump x Saudi,geopolitics_world,1,670825.7090279985,35
+DJI,finance,1,654895.062605,111
+NDX,finance,1,644113.360168,103
+App Store,finance,1,643295.260393,223
+Olympics,sports,1,643115.8004000001,472
+HGV,finance,1,621436.8707139998,1
+Orban,geopolitics_world,1,612487.6092899999,8
+Valorant,esports_tennis,1,609929.433057,199
+Bundesliga 2,sports,1,608930.5608960001,39
+F1 Singapore Grand Prix,sports,1,594436.1535220001,24
+unemployment,finance_macro,1,593314.5904100002,34
+Global Rates,finance_macro,1,589693.011309,26
+Oscars,culture,1,588233.88086,33
+referendum,geopolitics_world,1,580116.367565,13
+spotify,culture,1,579549.083003,132
+NCAA Football,sports,1,569617.932946,47
+James Comey,meta_other,1,563659.2817230001,2
+The Odyssey,culture,1,556319.7988600001,12
+ai technology,tech_science,1,541587.451429,3
+Alaska Midterm,politics_us,1,541102.56325,22
+RUT,finance,1,540500.546958,116
+La Liga 2,sports,1,533260.1670240001,102
+Top Netflix,culture,1,532320.890078,190
+Hungary,geopolitics_world,1,523217.02807600005,15
+Extend,politics_us,1,521260.79422999994,1
+NIK,finance,1,515797.704403,101
+LA,geopolitics_world,1,502811.32221499993,11
+4H,crypto_updown,1,502695.7143430007,64
+Stocks,finance,1,502236.27731499996,140
+Saudi Professional League,sports,2,490430.83186300006,62
+Brown University,meta_other,2,488955.274738,19
+Primeira Liga,meta_other,2,481225.19028300006,76
+Spanish Super Cup,meta_other,1,474814.139404,3
+NYA,meta_other,1,474371.314122,119
+Texas Senate,meta_other,3,449603.459457,19
+Call of Duty,meta_other,2,447708.25932199997,107
+BNB,crypto_updown,2,445680.424956,372
+GTA 6,meta_other,1,434502.06725499994,1
+HSI,meta_other,1,433625.29998000036,109
+TSA,sports,2,430190.290947,209
+New York,meta_other,3,423932.00914999994,16
+ye,meta_other,2,418508.17383,23
+zelenskyy,politics_us,1,417317.396985,16
+Men's Winter Olympics Hockey,sports,1,413873.085875,7
+dutch,crypto_other,2,408105.89431,9
+Chinese Super League,meta_other,2,399249.0309719999,36
+Prediction Markets,finance,2,398491.72678,32
+hamas,politics_us,1,394881.440861,3
+Jake Paul,meta_other,1,394100.5553729999,10
+WBC,meta_other,1,389310.96065399994,49
+Game Props,sports,3,382164.0866459999,7
+US-Iran,politics_us,1,378101.627759,1
+Treasuries,finance,1,377111.978724,9
+Seoul,meta_other,1,376611.41638,43
+chatgpt,tech_science,1,374167.505042,27
+Lebanon,politics_us,2,372591.64897599997,23
+COIN,crypto_other,1,371574.83654399996,57
+mvp,sports,1,371256.01964,34
+Approval,meta_other,2,364680.647864,57
+VOOI,meta_other,2,362825.98861299985,6
+pmq,meta_other,5,356701.745443,98
+Earthquakes,meta_other,2,355157.77021399996,49
+Coppa Italia,meta_other,2,354039.0185399998,8
+Panama,meta_other,1,352745.00032200007,22
+Interest Rate,finance,2,345795.008974,12
+Yearly,crypto_updown,2,345386.572986,34
+Taylor Swift,meta_other,2,345054.71611399995,44
+Syria,meta_other,2,343907.1238259995,8
+Kurdish,politics_us,1,334588.190856,2
+Precipitation,meta_other,1,334309.89410900016,23
+crude,finance,2,332966.221439,12
+CS2,sports,3,331424.63505900005,34
+Pakistan,tech_science,3,328967.026135,7
+Netherlands,sports,3,324406.567143,40
+HOOD,meta_other,2,312586.726377,55
+"Rewards 50, 4.5, 100",meta_other,1,312431.93035999994,97
+ETHgas,crypto_other,1,310156.388315,14
+Dogecoin,crypto_updown,1,302563.4641,357
+Base,politics_us,1,302135.381886,6
+EFL Cup,sports,2,300464.3158909999,22
+Stock Prices,meta_other,4,299970.35792,151
+Chicago,meta_other,1,297086.220051,31
+Rewards Automation 100 4.5 50 (1),meta_other,1,292581.13646300003,21
+tyson fury,sports,1,292425.94005899987,1
+Daily-Close,tech_science,2,288529.126453,84
+Slovenia Election,meta_other,3,283889.46662,45
+Rogan,tech_science,6,280685.431227,144
+Kurds,politics_us,1,269639.78357,2
+Serie B,meta_other,2,262635.7425280001,84
+Toronto,meta_other,1,258448.44298900038,36
+ftx,meta_other,1,258418.055429,2
+fraud,meta_other,2,254152.97133499998,3
+FTSE,meta_other,1,251242.58212099998,113
+Exchange Rate,meta_other,2,249916.82327499997,10
+GPT-5,meta_other,2,247761.14204199988,15
+neymar,meta_other,1,245459.952535,1
+Golden Globes,meta_other,1,241902.967484,79
+DAX,meta_other,1,241024.50168,114
+India,meta_other,3,240834.597185,22
+Natural Disasters,meta_other,2,239108.597988,34
+NVIDIA,finance,2,238644.000491,56
+defense,politics_us,1,238131.12730999995,4
+Primaries,meta_other,3,237811.504755,122
+Brazil Serie A,meta_other,2,237173.56166199993,29
+USD,politics_us,1,235237.999592,8
+Spain,tech_science,1,234035.916381,2
+North Korea,politics_us,2,232103.714139,9
+Paris,meta_other,2,231512.584959,26
+supreme leader,politics_us,1,228574.21483799999,3
+Governance,crypto_other,2,225992.430069,3
+Chile Election,meta_other,1,219235.01207599998,14
+Illinois,meta_other,1,218550.40033899996,23
+GDP,meta_other,1,218527.963622,33
+Senate Primary,meta_other,1,217404.83180699998,23
+Avatar,meta_other,1,214763.634984,5
+columbia,sports,2,212512.41201300014,10
+world affairs,tech_science,1,211748.02506,4
+Measles,meta_other,1,209740.41395199997,9
+IEM Rio 2026,meta_other,1,208438.832178,16
+Taiki Maeda,crypto_updown,1,208187.700764,27
+voter ID,meta_other,1,203563.848054,3
+Twitter,meta_other,2,202106.26429699996,4
+Backpack,meta_other,1,201598.73061299996,22
+CWBB,sports,4,200199.22630200002,99
+Michael Saylor,crypto_other,1,198634.45956100003,1
+Thailand Election,meta_other,1,194428.984707,9
+NFP,politics_us,1,193058.26408700002,5
+UEL,meta_other,3,190759.61086099996,45
+CAF,meta_other,2,190696.93259600003,36
+Consensys,meta_other,2,189750.93841499998,5
+airport,meta_other,2,189128.16243399997,81
+drugs,finance,1,178164.929521,2
+PGA,sports,1,175126.918952,324
+uncategorized,meta_other,2,171093.30158200001,112
+Poker,meta_other,3,167883.36829299998,24
+England,politics_us,1,166882.919735,1
+anthropic,meta_other,2,164737.52551600002,3
+minnesota,meta_other,1,164305.400945,1
+Bad Bunny Halftime,meta_other,2,163566.78167499998,23
+sora,meta_other,1,162851.84851999997,8
+grappling,meta_other,1,161674.533516,3
+balance,crypto_other,1,159958.085736,6
+Sam Bankman-Fried,meta_other,1,159716.30044599995,1
+Buenos Aires,meta_other,1,158684.48184999998,52
+Auckland,meta_other,1,154139.043766,22
+Bulgaria,sports,2,152092.679864,23
+Atlanta,meta_other,1,150373.949341,39
+Masters,meta_other,1,149880.35439699996,1
+ABNB,crypto_updown,2,146962.70982400002,113
+Zohran Mamdani,finance,1,145559.685064,1
+Golf,sports,1,145143.38710200007,369
+Natural Disaster,tech_science,1,144494.19149199998,1
+drug,meta_other,1,142643.578503,1
+Liga MX,sports,2,142020.5768279999,17
+Group Futures,meta_other,1,141813.552991,4
+SCOTUS,meta_other,2,138419.749461,4
+Rotten Tomatoes,meta_other,2,135714.484806,24
+International T20,meta_other,1,135138.72410999998,8
+Hurupay,politics_us,1,134948.04129599998,8
+Yemen,meta_other,2,134722.331934,13
+Michigan Midterm,sports,1,129994.22656000001,5
+Taxes,crypto_other,2,129545.548466,4
+conflict,sports,1,124858.099777,1
+Rewards Automation 50 4.5 50,meta_other,4,124609.92973999998,80
+Vance,politics_us,4,123092.278045,21
+Süper Lig,sports,2,122207.74728700002,19
+CBA,meta_other,1,121770.15208499995,9
+COMEX Gold Features,finance,1,121236.825948,6
+earthquake,tech_science,1,117971.369301,3
+Pickleball,meta_other,2,117357.567163,204
+Egg,meta_other,1,116655.902613,15
+Regional Spillover,meta_other,2,115262.07147400001,3
+state of the union,meta_other,3,114867.28214500002,12
+Trump vs Elon,politics_us,1,112567.94117600001,7
+Eredivisie,sports,2,107345.40187799999,37
+WTA,sports,1,106270.26298799999,104
+charts,meta_other,1,105697.074493,86
+Token Launches,crypto_other,1,104848.675516,23
+pepe,meta_other,1,103690.604599,1
+French Elections,meta_other,1,103684.893512,13
+Hurricanes,meta_other,2,103323.806045,6
+sam altman,tech_science,3,103270.44963099998,5
+"rewards 200, 4.5, 20",meta_other,1,103100.7086,31
+Volatility,crypto_other,2,102601.594312,8
+financials,finance,1,101835.696799,2
+Yearly Hit,meta_other,1,101591.403188,22
+Hormuz,meta_other,1,101474.015076,6
+RKLB,meta_other,1,100449.97710200002,105
+Cardano,crypto_other,1,99500.275319,1
+Cuba,meta_other,1,99433.950463,1
+Loopscale,crypto_other,1,99370.050983,4
+Silver,meta_other,2,99357.322223,3
+NFL Draft,meta_other,2,97757.894097,431
+shipping,meta_other,1,97745.120053,6
+Women's Champions League,meta_other,1,97561.62741399997,6
+ETF,crypto_other,1,95080.35449499999,17
+f1,meta_other,1,94558.242053,110
+Grok,meta_other,1,91317.70866599999,11
+Cricket Women Premier League,meta_other,2,91203.45600399999,27
+deficit,crypto_other,1,90319.68414699999,5
+Ligue 2,sports,2,87424.97984500049,30
+"Rewards 50, 4.5, 100 Deprec",meta_other,1,86246.78016099999,7
+Scottish Premiership,sports,3,86246.67916999999,57
+California,meta_other,2,81649.546943,3
+Bangladesh Election,meta_other,1,81577.04363599999,17
+Ohio Midterm,sports,1,80671.163686,4
+magic,sports,1,79899.693316,2
+Rugby,sports,1,78832.386589,35
+2026 NHL Playoffs,sports,1,75825.040213,13
+Greenland,meta_other,2,74747.822397,3
+TBPN,tech_science,1,74544.715032,1
+health,tech_science,1,73206.6632629999,2
+Iowa Midterm,sports,1,72823.94809,4
+hype,crypto_updown,1,72609.339282,333
+Ganja,politics_us,1,71242.48921299998,1
+Seattle,meta_other,1,70544.39605699999,35
+Pierre,finance,1,69435.629016,1
+Mezo,politics_us,1,69335.540872,9
+PPA,meta_other,2,69334.941404,73
+Euroleague Basketball,sports,1,69251.68722699997,7
+mma,meta_other,2,69093.397059,28
+Jobs Report,meta_other,1,67737.49841100001,21
+Louvre heist,meta_other,1,67103.23406100001,3
+FA Cup,crypto_other,3,65002.254956000004,12
+powell,meta_other,5,64724.876466,16
+2026 FIFA World Cup,meta_other,2,64711.788596,101
+Denmark Superliga,meta_other,1,64421.09435699998,9
+Australia,meta_other,1,63933.683765,3
+fomc,finance,2,63781.228652000005,6
+skiing,meta_other,1,62994.176358000004,1
+Japan J2 League,meta_other,1,62827.42349100001,49
+singapore,meta_other,1,62146.98061500005,11
+traffic,meta_other,1,61765.969025,7
+Trump x al-Sharaa,politics_us,1,61208.35076999994,2
+ODI,meta_other,1,61089.295627000014,2
+Jony Ive,politics_us,1,59715.88858399999,10
+Swalwell,meta_other,1,59650.142145,3
+Nebraska Midterm,sports,1,59168.634495000006,5
+TMUS,finance,1,58958.67819699999,1
+mayor,finance,3,57611.941804,27
+ship,politics_us,3,57551.240994,21
+song,meta_other,1,56398.758111999996,51
+AEO,finance,1,56164.417029,1
+remove,politics_us,1,54593.54606400001,1
+bank,politics_us,1,54347.08919,7
+Women's Winter Olympics Hockey,sports,1,54281.670335,4
+ED,finance,1,53824.63590099999,1
+All-In,politics_us,1,53760.69000300002,1
+approvals,politics_us,1,53434.388875,5
+shoot down,politics_us,1,53295.467547,1
+Diddy,meta_other,1,52960.678455000016,8
+UEFA Nations League,meta_other,1,50207.501822999984,6
+Cricket Australia,meta_other,2,50047.246424999976,11
+netanyahu,politics_us,1,49173.54616099999,1
+crime,politics_us,1,48314.449690999994,1
+guyana,meta_other,1,48044.903434,1
+House Primary,meta_other,2,47074.829079,53
+ncaab,sports,1,46880.61442,36
+Russian Premier League,meta_other,1,46867.827784999994,27
+Medals,meta_other,1,46853.805951,15
+DOGE,crypto_other,1,46802.869916,4
+bernie sanders,meta_other,1,46460.4484,7
+World Baseball Classic,meta_other,1,46380.040388,37
+albums,meta_other,1,45835.250542,17
+Based,sports,1,45611.125689,100
+NCAA CBB,sports,2,44937.019883000125,66
+close,meta_other,1,44495.117744,6
+Depreciated1,meta_other,1,44355.114777999996,22
+Rhode Island Midterm,sports,1,43670.780846,5
+Mayoral Elections,meta_other,2,43357.13125699999,4
+Crypto Policy,crypto_other,1,42647.143069,1
+NL Central,sports,1,42443.231677,5
+manchester united,politics_us,1,42144.021198,1
+Hit First,crypto_other,1,41787.589831,1
+Nascar,sports,1,41670.32223500001,43
+Hegseth,crypto_other,1,40964.543983,4
+Moscow,meta_other,1,40650.236495000005,11
+Tria,crypto_other,1,40237.341191,4
+Lid,politics_us,1,40142.135297,24
+NBA All-Star,sports,1,40050.322656,29
+running,sports,1,39763.62091,15
+phantom,crypto_other,1,39621.811542,4
+New Pope,meta_other,1,39555.312077,11
+cartel,meta_other,1,39185.016152,1
+H-1B,politics_us,1,39072.960221,3
+lawsuit,politics_us,1,38963.299447,1
+Nuclear,politics_us,1,38624.713172,1
+Polymarket,finance,1,38386.453263,5
+Expel,meta_other,1,38345.95912299999,1
+Rap,meta_other,1,38203.188219,7
+Influenza,meta_other,1,38161.301509,18
+2026 Pro Football Draft,meta_other,1,37641.851501999976,150
+bls,meta_other,1,37566.06840199998,1
+world cup,meta_other,1,37482.949072,13
+Ilhan Omar,finance,1,36849.286922,1
+Owlto,politics_us,1,36700.461838999996,10
+Cycling,sports,1,36625.947342,67
+Eric Adams,meta_other,2,36196.666484,4
+Maine Midterm,sports,1,35933.981328,4
+NFL Free Agency,meta_other,1,35863.584775,96
+NATO,politics_us,1,35777.927752999996,28
+Block Street,politics_us,1,35693.009535,6
+bachelorette,meta_other,1,35515.749127,1
+tom lee,crypto_other,2,35510.925330000005,2
+Rainbow Six Siege,tech_science,1,35023.09617,74
+mayweather,tech_science,1,33884.878293,1
+Housing,meta_other,1,33869.374415,66
+binance,crypto_other,1,33546.058816,1
+billboard,meta_other,1,33534.873512000006,34
+leavitt,meta_other,3,33378.002689,27
+flu,meta_other,1,33225.06334899998,12
+EURUSD,meta_other,1,33164.730578,20
+Florida Midterm,sports,1,33105.516808,4
+palestine,politics_us,1,32736.285785,1
+Europa Conference League,meta_other,3,32439.101896000004,54
+Biden,politics_us,1,32360.813664,3
+Won,meta_other,1,32246.832255999998,12
+Minnesota Midterm,sports,1,31876.323769,4
+KBL,meta_other,1,31578.39147,3
+New York Midterm,sports,1,31384.468675,2
+ATP,sports,1,31266.147800999985,28
+Drake,culture,2,30773.467368999998,42
+saudi arabia,tech_science,1,30645.218812,2
+mag 7,meta_other,1,30151.825979,7
+Portugal Election,sports,1,30021.724029,24
+USDJPY,meta_other,1,29996.752687000004,23
+Colombia,sports,2,29338.469470999997,14
+Tel Aviv,meta_other,1,29293.789642,11
+Google Search,meta_other,1,29252.90291,15
+Mexico Cartel War,politics_us,1,29159.374099,1
+disease,meta_other,1,28983.899824000007,2
+sydney sweeney,meta_other,1,28913.705674999997,1
+somalia,meta_other,1,28775.116345000002,1
+republican,politics_us,1,28651.029184,1
+Colorado Midterm,sports,1,28460.744453,4
+Georgia Midterm,sports,1,28373.971973,4
+Acquisitions,crypto_other,2,28032.966082,2
+dollar,meta_other,1,28005.697466999998,6
+Bryan Johnson,tech_science,1,27985.620834,1
+Montana Midterm,sports,1,27600.420436,3
+Fifa Friendly,sports,2,27407.262983,22
+Jalisco New Generation Cartel,meta_other,1,27136.535276000002,8
+Warsaw,meta_other,1,26864.152949000003,11
+Japan J League,sports,2,26655.600456999997,27
+Aster,tech_science,1,26535.456433,1
+Thanksgiving Football,meta_other,1,26148.537608,8
+National Anthem,sports,1,25761.81849099999,1
+dallas,meta_other,1,25408.284907,14
+tax cut,politics_us,1,25407.607841999998,1
+Austin,meta_other,1,25078.071821999998,11
+Fees,finance,1,24836.75280099999,2
+Cricket UAE,sports,1,24677.611373999982,1
+Army,sports,1,24431.497575,1
+tucker,finance,1,24399.492041999998,1
+Trump-Xi,politics_us,1,24111.012522999994,1
+Earn 4%,politics_us,1,23997.59164,1
+North Carolina Midterm,sports,1,23983.474589999998,2
+articles,crypto_updown,1,23923.222806,1
+Wisconsin Midterm,sports,1,23693.093892,2
+Sudan Map,meta_other,1,23429.993327000004,3
+flip off,politics_us,1,23319.635332,1
+Europa League,meta_other,1,23098.848668000002,60
+Coupe de France,sports,2,22824.081172,25
+Serie A,sports,1,22726.397688,57
+Europe,meta_other,1,22543.965320000003,2
+K-league,meta_other,1,22255.925026999997,3
+Germany,sports,1,22195.951514,7
+Professional Cycling,sports,1,22031.03544899999,35
+Military Strikes,tech_science,1,22001.352031,2
+College Basketball,meta_other,2,21771.56400199999,152
+WBB,sports,1,21563.635652,1
+wildcard,sports,1,21382.612813,2
+anime,meta_other,1,21295.058416,63
+FIDE,sports,1,21080.253112,9
+Hong Kong,meta_other,1,20906.408784,8
+Tim Walz,meta_other,1,20845.136633000002,1
+coachella,meta_other,1,20649.973678000002,12
+TPG,finance,1,20649.778083,1
+South Carolina Midterm,sports,1,20647.295796,4
+green,politics_us,1,20636.329605,1
+Oklahoma Midterm,sports,1,20496.321784,4
+democrats,sports,1,20419.098042000012,13
+Arizona Midterm,sports,1,20393.702352,2
+ZachXBT,meta_other,1,20380.216909,57
+Minnesota Wild,sports,1,20077.19835,1
+Honor of Kings,meta_other,4,20048.818064,166
+Afghanistan,meta_other,1,19990.055263,1
+Gemeenteraad,sports,1,19939.773724,12
+Huddle,politics_us,1,19772.648946,6
+ICE,meta_other,3,19547.539732999998,9
+israel strike iran,politics_us,1,19483.639271,1
+clinton,meta_other,3,19479.612998,9
+Creators,meta_other,1,19289.243311,1
+views,finance,1,19257.529319999998,1
+PewDiePie,meta_other,1,19252.832788,7
+IEM Cologne,meta_other,1,19234.957211,32
+combats,meta_other,1,19170.593180000003,20
+LYFT,finance,1,19050.126427999996,1
+Cricket South Africa,sports,1,18862.628148,3
+Trove,politics_us,1,18151.403212999998,2
+Finance Updown,finance,1,17945.442965,17
+marco rubio,politics_us,1,17876.113849,1
+Bob Menery,tech_science,1,17681.495172999996,1
+The Block,sports,1,17585.564515,4
+Big 12,sports,1,17578.832670999996,17
+Ymca,politics_us,1,17472.584078000004,2
+cloudflare,politics_us,1,17261.092379,2
+Kim Jong Un,politics_us,2,17123.764243,3
+north carolina,meta_other,1,17114.978670999997,3
+NZ,meta_other,1,16755.394128,3
+Argentina,meta_other,2,16704.511969,10
+Kpop,meta_other,1,16680.033724999998,10
+Dreamcash,politics_us,1,16609.949142999998,6
+Massachusetts Midterm,sports,1,16338.048590999999,2
+Vitality,sports,1,16178.823565,1
+wrestling,sports,1,15765.753723,3
+CIA,finance,1,15743.594955,2
+songs,meta_other,1,15710.811771999997,12
+M&A,politics_us,1,15691.033261000002,1
+Rugby Six Nations,meta_other,1,15628.456547,3
+Supreme Court ,politics_us,1,15556.768731,3
+H5N1,tech_science,1,15446.287914999999,1
+us government,politics_us,1,15397.628189,2
+GameStop,tech_science,1,15347.657950999997,1
+PGA TOUR,sports,2,15073.757979,11
+The Masters,meta_other,2,15034.361582999998,95
+X,culture,1,14910.005824,1
+New Mexico Midterm,sports,1,14774.81445,4
+nonfarm payroll,meta_other,1,14600.302365000001,7
+International Election Props,sports,1,14335.094082000005,7
+New Hampshire Midterm,sports,1,14334.794749,4
+RBI,meta_other,1,14320.625628,3
+Madrid Open,sports,1,14315.658802999998,69
+League Two,crypto_other,2,14269.296938,69
+Massie,politics_us,1,14167.844314999998,2
+Immigration,finance,2,14085.146308000001,2
+real estate,meta_other,1,14062.600147,22
+COD,sports,2,13953.216730999999,21
+UEFA Champions League,sports,1,13744.96499,65
+Afghanistan vs West Indies (T20I),meta_other,1,13659.922001000003,6
+Italy,meta_other,1,13426.770919,1
+interest rates,meta_other,1,13086.141301,5
+Phoenix Suns,politics_us,1,13028.039521,1
+Mobile Legends: Bang Bang,sports,1,13018.301261999999,41
+Belgium,sports,1,12871.539626000002,9
+UCL,meta_other,1,12770.780855000005,23
+Kansas Midterm,sports,1,12702.504213,4
+AMD,finance,1,12593.564966,2
+Overwatch,sports,1,12431.708557999995,28
+HLT,finance,1,12401.924564,1
+idOS,politics_us,1,12254.418907000001,5
+Illinois Midterm,sports,1,12225.253258,4
+BLK,finance,1,12030.386676000002,1
+White house correspondents,meta_other,1,11938.073413999999,4
+6 more weeks of winter,politics_us,1,11536.226159000002,1
+Mississippi Midterm,sports,1,11462.382385,2
+books,meta_other,2,11431.396882000001,101
+RDDT,finance,1,11068.31467,1
+love is blind,meta_other,2,11039.962276,19
+CSA T20,meta_other,2,10960.128341,38
+United Nations,meta_other,1,10937.799087000001,14
+nuke,meta_other,1,10854.114804,1
+Vermont Midterm,sports,1,10748.502112999999,2
+Pennsylvania Midterm,sports,1,10745.631718999999,2
+app,finance,1,10707.332563,1
+PEP,finance,1,10693.848717,1
+Nevada Midterm,sports,1,10563.778031,2
+Pool D,meta_other,1,10490.935468,5
+PYPL,finance,1,10396.48212,2
+Miami,meta_other,1,10217.29974,16
+Tennessee Midterm,sports,1,10211.039975,4
+Greta,politics_us,1,10192.427965999997,1
+BOE,meta_other,1,10184.523158,1
+CSCO,finance,1,10108.578185999999,1
+Los Angeles,meta_other,1,9946.927179,15
+Oregon Midterm,sports,1,9828.164503,4
+AMAT,finance,1,9810.493413,1
+Basketball Champions League,sports,1,9752.505860000003,1
+survivor,meta_other,3,9653.580971,14
+KO,finance,1,9504.217406,1
+Zuffa,meta_other,1,9472.320973,3
+AWS,meta_other,1,9439.726181000002,2
+Grokipedia,tech_science,1,9383.594305999999,1
+RBA,meta_other,1,9355.206738,3
+red card,meta_other,1,9304.243746,21
+Ventuals,politics_us,1,9143.582365,7
+goalkeeper,meta_other,1,9130.625325,14
+Cracker Barrel,meta_other,1,9091.248282999999,1
+Idaho Midterm,sports,1,8975.256691,4
+Out,meta_other,1,8905.234573999998,2
+HIP3,meta_other,1,8727.119443,10
+Tournaments,sports,1,8712.344170999999,1
+Somaliland,sports,2,8630.375731,4
+New York Times,meta_other,5,8628.371476,24
+Houston Rockets,sports,1,8627.231843,1
+Arkansas Midterm,sports,1,8609.477098,4
+South Dakota Midterm,sports,1,8600.784864000001,4
+Justin Sun,politics_us,1,8512.795703000002,1
+GRAB,finance,1,8433.089744,1
+CONCACAF,meta_other,1,8411.336794,6
+Ireland Election,politics_us,1,8362.695464999999,1
+outage,meta_other,2,8313.218155,2
+OKTA,finance,1,8296.158704,1
+Norway Eliteserien,sports,2,8291.521694000001,13
+municipal council,sports,1,8183.0032949999995,12
+Argentina Primera División,sports,2,8096.214749999998,5
+Maryland Midterm,sports,1,8052.843239999999,2
+Russia Election,meta_other,1,8029.4702640000005,7
+Pyth Finance,finance,1,7877.260091,16
+Liga Promerica,meta_other,3,7764.942385,45
+BKNG,finance,1,7718.138035,1
+rich,politics_us,1,7537.562627,1
+gpt,tech_science,1,7534.635026999999,2
+GTA VI,tech_science,1,7522.23738,1
+TRIP,finance,1,7476.99659,1
+CBOE,finance,1,7431.235769000001,1
+New Jersey Midterm,sports,1,7417.244548000001,2
+Lebron James,meta_other,1,7341.090066000001,1
+streamer,sports,1,7333.075845,8
+USDCAD,crypto_other,1,7075.624476,30
+kristi noem,meta_other,1,7036.848384999999,1
+Women's T20 World Cup Qualifier,meta_other,2,6951.463643999999,18
+AHL,meta_other,1,6950.484856,8
+grizzlies,meta_other,1,6942.179867999999,1
+California Primary,politics_us,1,6903.050720000001,18
+United Kingdom,meta_other,2,6893.155475999999,7
+MSM,finance,1,6730.197968,1
+Cricket Bangladesh,meta_other,2,6686.594693,24
+catch,meta_other,1,6669.968849000001,4
+FBI,meta_other,1,6640.897901999998,1
+druze,politics_us,1,6638.21521,1
+obama,finance,2,6633.678666,2
+Alabama Midterm,sports,1,6594.418978,4
+Pakistan T20,meta_other,1,6293.071674,23
+Wyoming Midterm,sports,1,6287.3014060000005,4
+Texas Midterm,sports,1,6200.021912,2
+Paul vs. Joshua,politics_us,1,6164.106298,1
+celebrity game,culture,1,6132.339258999999,22
+Sudan,meta_other,2,6084.472173,2
+o1,crypto_other,1,6069.223933,8
+USD/KRW,meta_other,1,5971.36008,28
+arrest,meta_other,1,5848.290463999999,1
+ADBE,finance,1,5830.989529,1
+intelligence,meta_other,1,5809.112528,1
+Deel,meta_other,1,5803.441623,1
+CTAS,finance,1,5775.065776,1
+Senate midterms,sports,1,5730.277894000001,2
+United Arab Emirates,politics_us,1,5661.704868000001,2
+Georgia Primary,meta_other,1,5620.79479,8
+democratic party,politics_us,1,5565.782235,2
+SPGI,finance,1,5495.815288000001,1
+American League,sports,1,5336.687538000001,14
+album,meta_other,1,5329.877442,26
+Table Tennis,sports,1,5326.319769,8
+KHL,meta_other,1,5297.428816,6
+Ansem ,meta_other,1,5269.929858,1
+stock exchange,meta_other,1,5262.587827,1
+Coding,meta_other,1,5180.543831,14
+League One,sports,2,5133.7649299999985,28
+Foreign Exchange,crypto_other,1,5090.692618,9
+Henry Cejudo,sports,1,4945.224551,1
+Pennsylvania Primary,meta_other,1,4940.553000999999,5
+combat,meta_other,1,4939.738837,3
+Delaware Midterm,sports,1,4923.603861,2
+Marine Le Pen,meta_other,1,4767.209938,1
+Denver,sports,1,4674.732564,10
+Goals,meta_other,1,4581.015463999999,9
+United Stables,politics_us,1,4516.153666,1
+Peter Magyar,politics_us,1,4504.1956150000005,1
+haiti,tech_science,1,4462.096757,1
+South Dakota Primary,meta_other,1,4448.26287,3
+APO,finance,1,4010.3552960000006,1
+NEA,politics_us,1,3986.8099710000006,2
+COF,finance,1,3986.369056,1
+GBPUSD,meta_other,1,3973.25373,28
+UECL,meta_other,1,3911.056534,25
+TW,finance,1,3894.84105,1
+amazon,finance,1,3850.512733,2
+ICC,meta_other,1,3806.137014,20
+WIX,finance,1,3778.35111,1
+goal,meta_other,1,3739.602164,15
+MCD,finance,1,3710.5693789999996,1
+PP,sports,1,3640.4835520000006,5
+ChinaTalk,politics_us,1,3622.715874,1
+mail,tech_science,1,3599.290395000001,1
+Combat Sports,sports,1,3595.461547,2
+Augusta National,sports,2,3588.466854,27
+Virginia Midterm,sports,1,3546.9661450000003,2
+MKC,finance,1,3542.895034,1
+logan paul,sports,1,3542.807475,1
+Major Championships,meta_other,1,3467.706693999978,91
+USFD,finance,1,3449.742286,1
+West Virginia Midterm,sports,1,3444.860336,2
+new york giants,meta_other,1,3413.2293720000002,1
+KKR,finance,1,3401.064735,1
+indict,politics_us,1,3364.400775,1
+RBLX,finance,1,3281.1779950000005,1
+National League,meta_other,3,3224.118672,36
+Parcl,meta_other,1,3164.0248970000002,16
+MRNA,finance,1,3125.4897029999997,2
+MRK,finance,1,3109.2827419999994,1
+Republican Primary,meta_other,1,3091.2366389999997,2
+South Africa,meta_other,1,3050.320415,3
+Collectibles,meta_other,3,3031.286478,107
+DEHL,meta_other,1,2990.760622,3
+bangladesh,meta_other,1,2978.118757999999,1
+Kentucky Midterm,sports,1,2915.187255,2
+India-Pakistan,meta_other,1,2912.835157,2
+SPCE,finance,1,2854.464881,1
+acquire,politics_us,1,2799.469804,1
+Louisiana Midterm,sports,1,2792.424124,2
+hurricane,tech_science,1,2750.8488070000003,6
+Liga Nacional Guatemala,meta_other,3,2702.7265820000007,30
+HPQ,finance,1,2659.6374459999997,1
+milei,meta_other,1,2646.068635,1
+Finals MVP,sports,1,2593.7686190000004,32
+CI,finance,1,2593.082534,1
+ARES,finance,1,2542.2100570000002,1
+Postseason,sports,1,2430.123059,13
+CVS,finance,1,2406.943848,1
+SHL,meta_other,1,2406.7025700000004,3
+Kamala,meta_other,1,2393.787463,1
+Liga Endesa,meta_other,1,2320.9960739999997,2
+Xi,meta_other,1,2320.240967,6
+WrestleMania,sports,2,2302.428616,3
+Hawaii Midterm,sports,1,2297.817951,2
+NWSL,sports,2,2278.003925,36
+Mushrooms,meta_other,1,2257.244373,1
+ASAN,finance,1,2220.7778660000004,1
+eu,meta_other,1,2139.369075,5
+KPIs,finance,1,2126.854337,6
+Taiwan,tech_science,1,2101.332966,1
+C,finance,1,2086.30074,1
+jobs,meta_other,1,2081.2755620000003,7
+ON,finance,1,2058.025039,2
+FIVE,finance,1,2032.0161749999997,1
+Decibel,politics_us,1,2029.826354,7
+Lalit Modi,sports,1,2022.0717669999997,1
+approval rating,politics_us,1,1990.93605,1
+forex,meta_other,1,1985.2497959999998,8
+sinner,meta_other,1,1872.236723,1
+Kanye,culture,1,1865.644298,1
+Germany BBL,meta_other,1,1829.112036,1
+Nancy,meta_other,2,1774.874114,8
+Connecticut Midterm,sports,1,1756.271982,2
+HIP-4,tech_science,2,1751.824401,5
+TTD,finance,1,1751.699378,1
+Cricket U19 World Cup,sports,2,1751.6954409999998,16
+Brennan,meta_other,1,1709.421425,1
+FTDR,finance,1,1705.2213230000002,1
+horse racing,sports,1,1580.0629589999999,15
+Sperm Race,sports,1,1549.7740379999996,4
+NBL,meta_other,2,1525.209528,2
+Rocket League,meta_other,2,1524.2890240000002,74
+Italian,sports,1,1461.616651,4
+ice hockey,meta_other,1,1435.110525,50
+$YZY,sports,2,1411.13617,2
+Barstool,meta_other,1,1393.610228,1
+Lamine Yamal,meta_other,1,1323.520675,1
+pardon,politics_us,1,1310.602312,1
+nft,crypto_updown,1,1246.347648,2
+Rugby Champions Cup,meta_other,1,1235.27139,15
+America Party,politics_us,1,1225.249936,1
+HCL,meta_other,1,1210.7239200000001,1
+FL,meta_other,1,1207.013462,1
+jewels,meta_other,1,1205.605638,5
+Nike Liga,sports,2,1155.5296289999999,27
+Legends League Cricket,meta_other,2,1141.0640669999998,19
+lana del rey,politics_us,1,1119.870858,1
+assist,meta_other,1,1116.811915,34
+United Rugby Championship,meta_other,1,1050.525887,12
+Bitmine,crypto_other,1,1046.427503,2
+Missouri Primary,meta_other,1,1035.8934199999999,6
+chris christie,meta_other,1,1032.0119869999999,1
+covid,tech_science,1,928.3361669999999,1
+Hustler Casino,meta_other,2,924.31472,2
+Starcraft 2,meta_other,3,895.571528,68
+Business News,finance,1,861.373175,1
+BEN,finance,1,844.778328,1
+UN,politics_us,1,841.5325929999999,1
+chad,meta_other,1,822.1066239999999,6
+Indian Super League,sports,2,813.3369029999999,9
+WNBA,sports,1,790.001763,16
+Ethiopia,meta_other,2,766.626279,13
+all-star game,sports,1,701.9699479999999,1
+BGC,finance,1,701.5119050000001,1
+NXPI,finance,1,693.394754,2
+H,finance,1,688.059155,1
+SYY,finance,1,643.363568,1
+Fantasy Football,sports,1,602.145254,1
+college football,sports,2,601.6223979999999,18
+RWA,meta_other,1,593.913805,1
+PLL,meta_other,1,571.17442,3
+MTG,politics_us,1,543.373367,1
+FIFA World Cup,meta_other,1,512.930802,10
+Tate,meta_other,2,511.32502199999993,3
+WTT Women's Singles,meta_other,1,508.27161,2
+Kitkat,meta_other,1,481.55918199999996,2
+Florida,politics_us,1,481.171592,1
+Sheffield Shield,meta_other,1,451.64481,14
+Makai Lemon,meta_other,1,433.259043,32
+prison,meta_other,1,429.097478,1
+division,sports,1,397.10828200000003,4
+College Football Playoff,meta_other,1,391.657391,22
+palmer lucky,meta_other,1,364.379109,1
+Charlie Kirk,meta_other,1,354.28923,1
+FDA,meta_other,1,331.341844,1
+PSOE,meta_other,1,331.178251,6
+Power Slap,meta_other,1,317.770168,1
+Bill Belichick,meta_other,1,315.893796,1
+Rugby Premiership,meta_other,1,305.872796,3
+CEHL,meta_other,1,300.806058,2
+MGM,finance,1,298.271612,1
+Andalucia,meta_other,1,297.65299999999996,5
+LNB,meta_other,1,291.36376700000005,2
+KBO,meta_other,1,288.202315,1
+apex legends,meta_other,5,281.11901900000004,40
+BAFTA,sports,1,279.32184,12
+Lacrosse,meta_other,1,264.968199,2
+DOL,meta_other,1,260.54739500000005,7
+SNHL,sports,1,260.081867,1
+Rugby Top 14,meta_other,1,253.52390699999998,6
+Jacob Fatu,sports,1,232.40773900000002,1
+Stanley Cup,sports,1,224.881578,1
+WTT Men's Singles,meta_other,1,215.23715699999997,2
+TDOC,finance,1,195.582215,1
+travel,meta_other,1,194.93071700000002,1
+Perfect game,sports,1,193.10899700000002,1
+assists,meta_other,1,190.128932,12
+Montana Primary,meta_other,1,184.686199,4
+Copa Del Rey,meta_other,1,163.449368,12
+Sovereignty,politics_us,1,153.504412,1
+Conference Championship,meta_other,1,139.45705,10
+Qualification,meta_other,3,138.111855,30
+NBA Draft,sports,1,121.494703,1
+Relegation,meta_other,1,117.959632,19
+Hustler Casino Live,politics_us,1,112.78884199999999,1
+Plunket Shield,meta_other,2,104.187387,10
+Women's National Cricket League,meta_other,2,100.685192,20
+Cricket India,meta_other,1,100.61091,3
+yale,politics_us,1,99.36281000000001,1
+Watches,meta_other,1,97.05076299999999,4
+UEFA Women's Champions League,sports,1,92.944112,4
+Pro A,meta_other,1,86.16635699999999,1
+Breaking News,meta_other,1,84.91806,1
+Romania SuperLiga,meta_other,1,81.762457,16
+UEFA Europa League,meta_other,1,71.47561400000001,16
+saks,meta_other,1,63.182579000000004,1
+XOM,finance,1,61.028022,1
+college Football Playoffs,sports,1,58.472879,16
+Monsanto Company v. Durnell,meta_other,1,57.6825,1
+David Bailey,meta_other,1,56.957721,32
+Bhutan Tri-Series,meta_other,1,52.904889999999995,12
+UEFA Conference League,meta_other,2,49.862141,14
+egypt premier league,meta_other,1,32.946072,21
+goalie,meta_other,1,26.296322,10
+BLAST Fort Worth,meta_other,1,18.545305,1
+PJT,finance,1,18.411965,1
+OXY,finance,1,17.227972,1
+Kardashian,meta_other,1,15.927009,1
+Trump Daily,meta_other,1,13.638152999999999,6
+Liquefied natural gas,politics_us,1,13.0,1
+Indian Premier League,meta_other,1,12.134844000000001,3
+National T20 Cup,meta_other,1,11.108416,6
+Wide Receivers,meta_other,1,11.0156,8
+Keeneland,sports,1,10.0,1
+Thunderbolt T10 League,meta_other,2,9.52998,9
+EXPE,finance,1,6.12648,1
+film,meta_other,1,5.925281999999999,3
+TXRH,finance,1,3.333333,1
+HNGE,finance,1,3.333333,1
+Hong Kong T20 Premier League Women,meta_other,1,3.3331,3
+BUD,finance,1,2.6,1
+NWSA,finance,1,2.595237,1
+PZZA,finance,1,2.4589999999999996,1
+FIS,finance,1,2.25,1
+FNF,finance,1,1.8041230000000001,1
+HTZ,finance,1,0.813852,1
+Carlos Ulberg,meta_other,1,0.785559,2
+merge,politics_us,1,0.638825,1
+Basketball Series A,sports,1,0.525131,1
+IART,finance,1,0.470588,1
+Hotstuff,politics_us,1,0.098901,1
