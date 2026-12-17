@@ -4,9 +4,10 @@ The fee payer (aggressor/taker) is the `maker` field on `is_taker_order=TRUE` ro
 operator. effective_rate = (fee_raw/1e6) / usdc. Result: strongly regressive in price (longshot buyers
 pay ~40x the rate of favorite buyers) and across traders (the smallest-volume decile pays ~2x the largest).
 
-MEMORY-SAFE: aggregates per taker with a plain GROUP BY (no window-function dedup — effective rates and
-shares are dedup-invariant, so overlapping tape chunks do not affect them; only absolute dollar totals are
-inflated ~4.5%, flagged in the output). The window dedup over the full tape is what OOM'd the box
+MEMORY-SAFE: aggregates per taker with a plain GROUP BY and no window-function dedup, so log entries written
+to two overlapping tape chunks count twice. Against deduplicated records, dollar totals are about 2% higher,
+effective rates differ by at most 0.03 percentage points and the top-1%/10% fee shares by at most 0.15; the
+output says so. The window dedup over the full tape is what OOM'd the box
 (2026-11-24); do not reintroduce it here. See `docs/FEE_EFFECTS.md`.
 """
 from __future__ import annotations
@@ -47,7 +48,7 @@ def compute(con, source: str = "tape") -> dict:
 
     Returns: overall; by_size (trader total-volume decile -> eff rate, longshot share, median price);
     by_price (price region -> eff rate); concentration (top 1%/10% of payers' fee share); lorenz (500
-    sampled points of the fee Lorenz curve). Rates are dedup-invariant; absolute totals are undeduped."""
+    sampled points of the fee Lorenz curve). Duplicates are not removed; see the module note."""
     frm, where = _from_where(source)
     # per-taker aggregate (plain GROUP BY -> ~1M-row table; memory-light even over the 47G tape)
     con.execute(f"""CREATE OR REPLACE TABLE tkr AS
@@ -86,4 +87,7 @@ def compute(con, source: str = "tape") -> dict:
 
     return {"scope": "whole v2 tape" if source == "tape" else _shown(source), "overall": overall,
             "by_size": by_size, "by_price": by_price, "concentration": conc, "lorenz": lorenz,
-            "note": "effective rates and shares are dedup-invariant; absolute dollar totals are undeduped (~+4.5% vs deduped)"}
+            "note": ("duplicate log entries are not removed here; compared with the same computation on deduplicated "
+                     "records, dollar totals are about 2% higher (2.1% for the whole tape, 2.3% for negRisk markets), "
+                     "effective rates differ by at most 0.03 percentage points and the fee shares of the top 1% and "
+                     "10% by at most 0.15")}

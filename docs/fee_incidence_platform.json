@@ -1,7 +1,7 @@
 {
  "platform": {
   "scope": "whole v2 tape",
-  "note": "effective rates and shares are dedup-invariant; absolute dollar totals are undeduped (~+4.5% vs deduped)",
+  "note": "duplicate log entries are not removed here; compared with the same computation on deduplicated records, dollar totals are about 2% higher (2.1% for the whole tape, 2.3% for negRisk markets), effective rates differ by at most 0.03 percentage points and the fee shares of the top 1% and 10% by at most 0.15",
   "overall": {
    "eff_rate_pct": 1.117,
    "total_fee": 156314418.0,
@@ -2131,7 +2131,7 @@
  },
  "negrisk": {
   "scope": "data/parquet/negrisk_v2/fills.parquet",
-  "note": "effective rates and shares are dedup-invariant; absolute dollar totals are undeduped (~+4.5% vs deduped)",
+  "note": "duplicate log entries are not removed here; compared with the same computation on deduplicated records, dollar totals are about 2% higher (2.1% for the whole tape, 2.3% for negRisk markets), effective rates differ by at most 0.03 percentage points and the fee shares of the top 1% and 10% by at most 0.15",
   "overall": {
    "eff_rate_pct": 1.414,
    "total_fee": 24838087.0,

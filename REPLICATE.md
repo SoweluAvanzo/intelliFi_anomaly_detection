@@ -65,7 +65,7 @@ curl -O "$BASE/polymarket_code.tar.gz"             # the full pipeline (~2 MB)
 curl -O "$BASE/results_json/maker_markout.json"    # a single result artifact
 curl -O "$BASE/MANIFEST.txt"                        # the list of every object key
 
-# whole dataset (~86 GB), resumable, no credentials:
+# whole dataset (~83 GiB), resumable, no credentials:
 rclone copy -P --transfers=16 --http-url "$BASE" :http: ./polymarket-dataset --files-from MANIFEST.txt
 # or only part of it, e.g. everything except the 47 GB v2 tape:
 grep -v '^data/parquet/tape_v2/' MANIFEST.txt > small.txt
@@ -115,7 +115,7 @@ rclone lsf r2:polymarket-dataset          # same remote name "r2:", now backed b
 
 ### Download
 ```bash
-# everything (~86 GB) — resumable; if it stops, re-run the same command to continue
+# everything (~83 GiB) — resumable; if it stops, re-run the same command to continue
 rclone copy -P --transfers=16 r2:polymarket-dataset ./polymarket-dataset
 ```
 

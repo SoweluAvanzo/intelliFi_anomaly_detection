@@ -53,7 +53,7 @@ The same material is distributed two ways, with different layouts:
 
 - **The git repository** holds the code and the documentation. The pipeline is in `src/intellifi/` and
   `scripts/`; the documentation and the result files are under `docs/`. The bulk data is not in git.
-- **The data share** is the download described in `REPLICATE.md`, about 86 GB: a ready-to-run bundle with
+- **The data share** is the download described in `REPLICATE.md`, about 83 GiB: a ready-to-run bundle with
   `polymarket_code.tar.gz` (this repository), `results_json/` (the result files of `docs/`),
   `csv_bundle/` and `data/`.
 

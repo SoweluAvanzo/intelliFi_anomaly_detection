@@ -22,6 +22,12 @@ All figures are drawn by `scripts/66_paper_figures.py`, which writes one PNG per
 `docs/paper/figures/`. It reads result files and recomputes nothing from the trade records, except the
 totals of Fig. 4, which it sums from a per-account table.
 
+`docs/fee_incidence_platform.json`, the source of Figs. 2 and 3, is computed without removing duplicate log
+entries, so its dollar totals are about 2% above those of the deduplicated record. The fee rates and fee
+shares quoted from it are the same, at the precision quoted, when duplicates are removed; the largest
+difference in a point of Fig. 2 is 0.03 percentage points. The whole-record values of both figures can be
+checked by summing `data/parquet/asar/s9_takerday_fee/`, which is deduplicated, over each account.
+
 | Figure | Shows | Reads | Written by |
 |---|---|---|---|
 | 1 | Aggregate profit and loss of takers on V1 and V2, before and after fees | `docs/platform_wide.json`, `docs/v2_platform.json` | `scripts/27_platform_wide.py`, `scripts/28_v2_platform.py` |
