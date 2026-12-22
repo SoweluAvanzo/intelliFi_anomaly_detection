@@ -3,6 +3,9 @@ extractions on hand-made fills, and the position replay, decision panel, event t
 slow reference implementations written from their definitions, on a small synthetic record."""
 import json
 import math
+import os
+import shutil
+from pathlib import Path
 
 import duckdb
 import numpy as np
@@ -195,6 +198,16 @@ def test_classification_rule_at_its_thresholds():
     assert out.loc["quoting", list(classify.RULES)].tolist() == [False, False, False, True]
 
 
+def test_classification_thresholds_ignore_the_last_digits():
+    # an interpolated quantile comes back as 199.99999999999994, 50.00000000000014 or 4.9999999999999964
+    # where the exact value is 200, 50 or 5
+    rows = {"volume": _sig(n_tk=400, tk_days=2, tk_day_p90=199.99999999999994),
+            "by hand": _sig(n_tk=20, tk_days=5, quiet6=0.02, fastx=0.01, tk_day_p90=50.00000000000014),
+            "quoting": _sig(mk_two_mdays=30, mk_mdays=60, mk_breadth_p90=4.9999999999999964)}
+    out = classify.classify(pd.DataFrame(rows).T)
+    assert out.cls.to_dict() == {"volume": "automated", "by hand": "human", "quoting": "automated"}
+
+
 def test_account_table_ids_are_unique_across_groups(tmp_path):
     s = pd.DataFrame([{"wallet": w, **_sig(n_tk=30, tk_days=6)} for w in ("0xb", "0xa", "0xc")])
     _write(s, tmp_path / "sig.parquet")
@@ -242,9 +255,25 @@ def test_signals_on_hand_made_orders(tmp_path):
     assert (a.tk_day_max, a.tk_day_mean) == (3, 3)
     assert (a.mk_mdays, a.mk_two_mdays, a.mk_breadth_max, a.mk_days) == (3, 1, 2, 2)
     assert b.n_tk == 25 and b.quiet6 == pytest.approx(6 / 25) and b.fastx == 0
+    # the windows that start at hours 1 to 18 hold six orders each: the earliest of them is reported
+    assert b.quiet_h0 == 1
     # even weeks only: every row above lies in week 0
     signals.account_signals(tmp_path / "f.parquet", tmp_path / "odd.parquet", where=signals.ODD_WEEKS)
     assert len(_read(tmp_path / "odd.parquet")) == 0
+
+
+def test_signal_steps_start_over_a_scratch_database_left_behind(tmp_path):
+    """A step that was killed leaves its scratch database; the next attempt must not stop on it."""
+    f = tmp_path / "f.parquet"
+    _write(_trades([("a", "m1", 0, "T", 1, 10.0, 0.5, 1), ("a", "m1", 9, "T", 1, 10.0, 0.5, 1)]), f)
+    for name, step in (("sig", signals.account_signals), ("anchors", signals.anchors)):
+        out = tmp_path / f"{name}.parquet"
+        con = duckdb.connect(str(out) + ".db")
+        con.execute("CREATE VIEW f AS SELECT 1 x")
+        con.execute("CREATE TABLE te AS SELECT 1 x")
+        con.close()
+        step(f, out)
+        assert _read(out).wallet.tolist() == ["a"]
 
 
 def test_anchors_on_hand_made_orders(tmp_path):
@@ -330,21 +359,34 @@ def test_first_record_extraction_signs_and_filters(tmp_path):
         ("0xt", "c2", DAY + 10, "M"): (1, 40.0, 0.3, 2)}
     # a second run finds every chunk done and reports the same totals
     assert records.v1_trades(tmp_path / "arc", out)["fill_sides"] == 16
+    # a marker that a power cut left empty counts as not written: the chunk is read again, once
+    mark = out / "_done" / "0000"
+    assert mark.read_text().split()[2:] == ["2026_03_01.parquet", "2026_03_02.parquet", "2"]
+    mark.write_text("")
+    assert records.v1_trades(tmp_path / "arc", out)["fill_sides"] == 16
+    again = duckdb.connect().sql(f"SELECT sum(n_fills) FROM read_parquet('{out}/f/*/*.parquet')")
+    assert again.fetchone()[0] == 16
     records.v1_market_tables(tmp_path / "arc", out)
     mk = _read(out / "mk.parquet").set_index("cid")
-    assert mk.loc["c1", ["n_fills", "t_first", "t_last", "t_unc"]].tolist() == [4, 1000, 3000, 3000]
+    # the market table leaves out the same fills as the trade table: the self-trade at 3000 is not in it
+    assert mk.loc["c1", ["n_fills", "t_first", "t_last", "t_unc"]].tolist() == [3, 1000, 2000, 2000]
+    assert 2 * mk.n_fills.sum() == res["fill_sides"]
     assert mk.loc["c3", ["t_last", "t_unc"]].tolist() == [DAY + 40, DAY + 30]
-    assert mk.loc["c1", "p_last"] == 0.5 and mk.loc["c1", "lab1"] == "Yes"
+    assert mk.loc["c1", "p_last"] == pytest.approx(0.3) and mk.loc["c1", "lab1"] == "Yes"
     # the last price of a day is the median over the fills of the last second
     px = _read(out / "px.parquet")
     assert px[["cid", "d"]].values.tolist() == [["c1", 0], ["c2", 1], ["c3", 1]]
-    assert px.p.tolist() == pytest.approx([0.5, 0.30, 0.04])
+    assert px.p.tolist() == pytest.approx([0.3, 0.30, 0.04])
     assert mk.loc["c2", "p_last"] == pytest.approx(0.30)
     assert list(mk.columns[-4:]) == ["p_last", "seq_min", "seq_max", "neg_risk"]
     fee = out / "fee_mk.parquet"
     assert records.v1_fee_markets(tmp_path / "arc", fee)["fee_markets"] == 1
     assert _read(fee).set_index("cid").n_fee.to_dict() == {"c1": 0, "c2": 2, "c3": 0}
     assert records.data_end(out / "mk.parquet") == DAY + 40
+    # a day added to the archive changes the chunk that the marker describes: the run stops
+    _archive_day(arc / "2026_03_03.parquet", [("0xT", "0xM1", "c1", 2 * DAY + 5, 0.40, 4.0, 0.40, "BUY", 1)])
+    with pytest.raises(RuntimeError, match="the archive changed"):
+        records.v1_trades(tmp_path / "arc", out)
 
 
 def test_second_record_extraction_signs_duplicates_and_filters(tmp_path):
@@ -403,6 +445,40 @@ def test_second_record_extraction_signs_duplicates_and_filters(tmp_path):
     assert (mk.t_first - ts0, mk.t_last - ts0, mk.t_unc - ts0, mk.p_last) == (0, DAY, DAY, 0.9)
     px = _read(out / "px.parquet")
     assert px.p.tolist() == [0.7, 0.9]                # last price of each day, by block and log index
+
+
+def test_second_record_price_band_ignores_the_last_digits(tmp_path):
+    edge = 0.15 - 0.1                                                # 0.05 short of its last digit
+    assert edge < 0.05
+    t0 = pd.Timestamp("2026-05-01", tz="UTC")
+    cols = ["exchange", "block_number", "ts_utc", "tx_hash", "evt_index", "event", "maker", "taker",
+            "side", "token_id", "usdc", "shares", "price", "is_taker_order"]
+    rows = [("v2_a", 100 + i, t0 + pd.Timedelta(seconds=10 * i), f"tx{i}", 1, "OrderFilled", "0xMA", "0xTA",
+             "BUY", "A0", 4 * price, 4.0, price, False) for i, price in enumerate([0.40, edge, 0.04])]
+    (tmp_path / "tape" / "blocks=100-199").mkdir(parents=True)
+    _write(pd.DataFrame(rows, columns=cols), tmp_path / "tape" / "blocks=100-199" / "part.parquet")
+    cond = pd.DataFrame({"condition_id": ["cA"], "neg_risk": [False], "outcome_slot_count": [2],
+                         "token0": ["A0"], "token1": ["A1"]})
+    _write(cond, tmp_path / "cond.parquet")
+    out = tmp_path / "rec"
+    assert records.v2_trades(tmp_path / "tape", tmp_path / "cond.parquet", out)["fills"] == 3
+    w = _read(out / "_mk" / "w0000.parquet").iloc[0]
+    ts0 = int(t0.timestamp())
+    assert (w.t_last - ts0, w.t_unc - ts0) == (20, 10)          # the fill at 0.05 is inside the band
+    # the marker names the blocks it covers; an empty one is not taken for a finished window
+    mark = out / "_done" / "0000"
+    assert mark.read_text().split() == ["3", "1", "100", "200"]
+    mark.write_text("")
+    assert records.v2_trades(tmp_path / "tape", tmp_path / "cond.parquet", out)["fills"] == 3
+    # windows beyond the end of the tape are not marked, so the count of finished windows stays right
+    res = records.v2_trades(tmp_path / "tape", tmp_path / "cond.parquet", out, w0=0, w1=7)
+    assert res["windows"] == res["windows_done"] == 1
+    # a tape that grew inside a finished window stops the run
+    (tmp_path / "tape" / "blocks=200-260").mkdir()
+    _write(pd.DataFrame(rows[:1], columns=cols).assign(block_number=250, tx_hash="later"),
+           tmp_path / "tape" / "blocks=200-260" / "part.parquet")
+    with pytest.raises(RuntimeError, match="the tape changed"):
+        records.v2_trades(tmp_path / "tape", tmp_path / "cond.parquet", out)
 
 
 def test_category_of_a_market_follows_the_first_matching_tag_group():
@@ -643,6 +719,30 @@ def test_one_share_enters_the_panel_whatever_the_last_digits(tmp_path):
     panel.build(tmp_path, tmp_path, tmp_path / "acct.parquet")
     p = _read(tmp_path / "panel.parquet")
     assert p[(p.wid == 0) & (p.cid == "m")].d.tolist() == [1, 2, 3, 4, 5]
+
+
+def test_a_last_price_of_exactly_five_cents_is_inside_the_panel_band(tmp_path):
+    edge = 0.15 - 0.1
+    assert edge < 0.05
+    rows = [("a", "m", 50, "T", 1, 2.0, 0.5, 1),            # a holds two shares from day 0
+            ("b", "m", 60, "T", -1, 1.0, edge, 1),          # the last price of day 0
+            ("a", "z", DAY + 9, "T", 1, 1.0, 0.5, 1),       # a is active on day 1
+            ("b", "m", 2 * DAY + 7, "T", -1, 1.0, 0.5, 1)]
+    f = _trades(rows)
+    _write(f, tmp_path / "f.parquet")
+    mk = pd.DataFrame({"cid": ["m", "z"], "t_last": [2 * DAY + 7, DAY + 9],
+                       "category": ["Other"] * 2, "status": ["open"] * 2, "win_lab": [None, None],
+                       "lab1": ["Yes"] * 2, "lab2": ["No"] * 2}).astype({"win_lab": "string"})
+    _write(mk, tmp_path / "mk.parquet")
+    px = f.assign(d=(f.ts // DAY).astype("int32")).groupby(["cid", "d"]).pe.last().rename("p")
+    _write(px.reset_index(), tmp_path / "px.parquet")
+    positions.replay(tmp_path / "f.parquet", tmp_path)
+    acct = pd.DataFrame({"wallet": ["a", "b"], "wid": np.array([0, 1], np.int32), "main": True})
+    _write(acct, tmp_path / "acct.parquet")
+    panel.build(tmp_path, tmp_path, tmp_path / "acct.parquet")
+    p = _read(tmp_path / "panel.parquet")
+    row = p[(p.wid == 0) & (p.cid == "m") & (p.d == 1)]
+    assert len(row) == 1 and row.p_prev.iloc[0] == edge
 
 
 # -------------------------------------------------------------------------------------------- decision panel
@@ -956,7 +1056,137 @@ def test_exclusions_of_the_first_record(tmp_path):
         "2025-09-30 00:00:00" and records.GAP_T0 // DAY == g and records.GAP_T1 - records.GAP_T0 == DAY
 
 
+def test_price_bins_put_a_price_on_an_edge_in_the_bin_that_ends_there():
+    assert 0.07 * 5 > 0.35                                           # a hair above the edge
+    on, above = events._price_bins(np.array([0.35, 0.07 * 5])), events._price_bins(np.array([0.36]))
+    assert [b.tolist() for b in on] == [[1.0, 1.0]] + [[0.0, 0.0]] * 5
+    assert [b.tolist() for b in above] == [[0.0], [1.0]] + [[0.0]] * 4
+
+
 # -------------------------------------------------------------------------------------------------- pipeline
+def test_every_connection_has_the_join_filter_pushdown_off():
+    import intellifi.behavioral as pkg
+    for kw in ({}, {"memory_limit": "1GB", "threads": 2, "keep_order": False}):
+        con = pkg.connect(**kw)
+        assert "join_filter_pushdown" in con.sql("SELECT current_setting('disabled_optimizers')").fetchone()[0]
+        con.close()
+    for src in Path(pkg.__file__).parent.glob("*.py"):              # and nothing opens one of its own
+        if src.name != "__init__.py":
+            assert "duckdb.connect(" not in src.read_text(), src.name
+
+
+def test_compare_json_rules():
+    def same(a, b):
+        r = pipeline.compare_json(a, b)
+        return not r["different"] and not r["structure"]
+
+    assert same(0.0123456789, 0.0123456789 * (1 + 1e-12))
+    assert not same(0.0123456789, 0.0123456795)                  # relative, also for numbers below one
+    assert not same(1.5e-5, 1.50005e-5) and not same(2e-10, -2e-10)
+    assert same(3e-17, -1e-17)                                   # zeros up to rounding
+    assert not same(20_000_000_000, 20_000_000_001) and same(12, 12.0)
+    assert same(math.inf, math.inf) and not same(math.inf, 1.0) and not same(math.inf, -math.inf)
+    assert same(True, True) and not same(True, 1)
+    assert same(math.nan, math.nan) and not same(math.nan, 0.0)
+
+
+def test_compare_results_reports_what_it_could_not_compare(tmp_path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    a.mkdir()
+    b.mkdir()
+    for d in (a, b):
+        (d / "x.json").write_text('{"v": 1.0}')
+    (a / "only_a.json").write_text("{}")
+    rep = pipeline.compare_results(a, b)
+    assert rep["x"]["different"] == [] and rep["only_a"] == {"missing": [str(b)]}
+    assert pipeline.compare_results(a, b, names=["nowhere"])["nowhere"]["missing"] == [str(a), str(b)]
+
+
+def test_past_only_controls_are_rebuilt_when_older_than_their_events(tmp_path):
+    ev, ev2 = tmp_path / "ev.parquet", tmp_path / "ev2.parquet"
+    ev.write_text("x")
+    assert pipeline._stale(ev2, ev)
+    ev2.write_text("y")
+    os.utime(ev2, ns=(1, 1))
+    assert pipeline._stale(ev2, ev)
+    os.utime(ev2, ns=(ev.stat().st_mtime_ns + 1,) * 2)
+    assert not pipeline._stale(ev2, ev)
+
+
+def test_jobs_must_be_positive(tmp_path):
+    with pytest.raises(ValueError, match="at least 1"):
+        pipeline.build_classes(pipeline.Record(tmp_path, "v2"), [0], jobs=0)
+    with pytest.raises(ValueError, match="at least 1"):
+        pipeline._pool([], tmp_path, 0, 24)
+
+
+def test_check_outputs_counts_unreadable_and_required_empty_tables(rec, tmp_path):
+    d = tmp_path / "r"
+    shutil.copytree(rec["dir"], d)
+    r, c = pipeline.Record(d, "v2"), d / "c00"
+    assert pipeline.check_outputs(r) == 0
+    _write(_read(c / "bets.parquet").iloc[:0], c / "bets.parquet")     # can be empty in a small record
+    assert pipeline.check_outputs(r) == 0
+    _write(_read(c / "acct.parquet").iloc[:0], c / "acct.parquet")     # cannot
+    assert pipeline.check_outputs(r) == 1
+    (c / "panel.parquet").write_bytes(b"not a parquet file")
+    assert pipeline.check_outputs(r) == 2
+    (c / "ev2.parquet").write_bytes(b"cut short")
+    assert pipeline.check_outputs(r) == 3
+    assert pipeline.check_outputs(r, remove_incomplete=True) == 2 and not (c / "ev2.parquet").exists()
+
+
+def _record_with_pieces(rec, d):
+    (d / "f" / "k=0").mkdir(parents=True)
+    for name in ("mk", "px", "mkid", "rounds"):
+        (d / f"{name}.parquet").write_bytes((rec["dir"] / f"{name}.parquet").read_bytes())
+    _write(rec["f"], d / "f" / "k=0" / "a.parquet")
+    return pipeline.Record(d, "v2")
+
+
+def test_a_group_build_that_was_interrupted_is_redone_whole(rec, tmp_path, monkeypatch):
+    monkeypatch.setattr(pipeline, "_scope_ok", False)          # no memory ceiling inside the test
+    r = _record_with_pieces(rec, tmp_path / "v2")
+    c = r.class_dir(0)
+    c.mkdir()
+    # what a killed attempt leaves behind: scratch databases with their tables, and an output of an older build
+    for name in ("sig.parquet.db", "anchors.parquet.db"):
+        con = duckdb.connect(str(c / name))
+        con.execute("CREATE TABLE te AS SELECT 1 x")
+        con.close()
+    _write(pd.DataFrame({"wid": [1]}), c / "ev2.parquet")
+    assert pipeline.unfinished_with_outputs(r) == [0]
+    assert pipeline.build_class(r, 0, keep_intermediates=True)
+    assert not (c / "ev2.parquet").exists() and not list(c.glob("*.db"))
+    assert (c / "DONE").exists() and (c / "rows.parquet").exists() and r.chunks(0).exists()
+    assert pipeline.unfinished_with_outputs(r) == []
+    # the removal of the inputs did not happen (as after a power cut): the next call completes it, builds nothing
+    before = (c / "acct.parquet").stat().st_mtime_ns
+    assert pipeline.build_class(r, 0)
+    assert not (c / "rows.parquet").exists() and not r.chunks(0).exists()
+    assert not list((r.dir / "f").glob(".removing*"))
+    assert (c / "acct.parquet").stat().st_mtime_ns == before and pipeline.check_outputs(r) == 0
+    # a group that is not finished stops the tests, which read the group tables by pattern
+    c1 = r.class_dir(1)
+    c1.mkdir()
+    _write(_read(c / "panel.parquet"), c1 / "panel.parquet")
+    with pytest.raises(RuntimeError, match=r"groups \[1\]"):
+        pipeline.run_tests(r, only=["h12_main"])
+    # and without the pieces of its trade table it cannot be built
+    with pytest.raises(FileNotFoundError, match="no pieces"):
+        pipeline.build_class(r, 1)
+
+
+def test_pieces_being_removed_are_never_read_as_the_pieces_of_a_group(rec, tmp_path, monkeypatch):
+    monkeypatch.setattr(pipeline, "_scope_ok", False)
+    r = _record_with_pieces(rec, tmp_path / "v2")
+    # a removal that was cut short leaves its folder under another name, with a part of the pieces
+    os.replace(r.chunks(0), pipeline._removing(r, 0))
+    with pytest.raises(FileNotFoundError, match="no pieces"):
+        pipeline.build_class(r, 0)
+    assert not pipeline._removing(r, 0).exists() and not (r.class_dir(0) / "DONE").exists()
+
+
 def test_compare_json_tolerates_rounding_only():
     a = {"x": [1.0, {"y": 2.0, "z": None}], "n": 5, "s": "a", "nan": math.nan}
     same = {"x": [1.0 + 1e-13, {"y": 2.0, "z": None}], "n": 5, "s": "a", "nan": math.nan}
@@ -1004,3 +1234,336 @@ def test_group_chain_and_tests_through_the_step_processes(rec, tmp_path, monkeyp
     assert (r.class_dir(0) / "ev2.parquet").exists() and r.certain.exists()
     assert json.loads((r.results / "h12_main.json").read_text())["rows"] > 0
     assert "rounds with a known previous result" in (r.results / "h5_sure.txt").read_text()
+
+
+# ------------------------------------------- the regressions of the three families against plain least squares
+SMALL = 20                                     # the synthetic record is far below the sizes of a real one
+
+
+def _first_coef(y, cols, cl1, cl2=None, fe=None):
+    """Coefficient and standard error of the first column of `cols`: least squares on explicit columns with
+    an intercept, or with one dummy per value of `fe` after dropping the values that occur once. The
+    covariance is clustered by `cl1`, or by `cl1` and `cl2`: the sum of the two minus that of their pairs.
+    A column that adds nothing to the columns before it is left out."""
+    y = np.asarray(y, float)
+    X = np.column_stack([np.asarray(c, float) for c in cols])
+    cl = [None if c is None else np.asarray(c) for c in (cl1, cl2)]
+    D = np.ones((len(y), 1))
+    if fe is not None:
+        fe = np.asarray(fe)
+        many = pd.Series(fe).map(pd.Series(fe).value_counts()).to_numpy() > 1
+        y, X, fe = y[many], X[many], fe[many]
+        cl = [None if c is None else c[many] for c in cl]
+        D = (fe[:, None] == np.unique(fe)[None, :]).astype(float)
+    Xr, yr = _partial_out(X, D), _partial_out(y, D)
+    keep = []
+    for j in range(Xr.shape[1]):
+        if np.linalg.matrix_rank(Xr[:, keep + [j]], tol=1e-8) > len(keep):
+            keep.append(j)
+    assert keep[0] == 0
+    Xr = Xr[:, keep]
+    b = np.linalg.lstsq(Xr, yr, rcond=None)[0]
+    e = yr - Xr @ b
+    V = _sandwich(Xr, e, cl[0])
+    if cl[1] is not None:
+        pair = pd.factorize(pd.MultiIndex.from_arrays(cl))[0]
+        V = V + _sandwich(Xr, e, cl[1]) - _sandwich(Xr, e, pair)
+    return [float(b[0]), math.sqrt(max(V[0, 0], 0.0))]       # as the estimators: never below zero
+
+
+def _same(got, want):
+    return got == pytest.approx(want, rel=1e-6, abs=1e-9)
+
+
+def _bins(c):
+    """Indicators of the price paid in (0.25, 0.35], ..., (0.65, 0.75] and above 0.75."""
+    c = np.round(np.asarray(c, float), 9)
+    pairs = [(0.25, 0.35), (0.35, 0.45), (0.45, 0.55), (0.55, 0.65), (0.65, 0.75), (0.75, np.inf)]
+    return [(c > lo) & (c <= hi) for lo, hi in pairs]
+
+
+def _events64(path):
+    ev = _read(path)
+    ev = ev.astype({c: "float64" for c in ev.columns if ev[c].dtype == np.float32})
+    assert not ev.duplicated(["wid", "mid"]).any() and len(ev) > 250
+    return ev
+
+
+def _events_with_gaps(rec, path):
+    """The event table of the synthetic record with two changes, so that every branch of the tests matters:
+    in the record every account returns within 30 days and has bets in the week before every event. Here
+    some losing bets are not followed by another bet, and some events have no bet in the week before."""
+    ev = _read(rec["c"] / "ev2.parquet")
+    k = ev.wid.to_numpy() * 7 + ev.mid.to_numpy()
+    ev["back30"] = ((k % 3 > 0) | (ev.W.to_numpy() > 0)).astype(np.float32)
+    ev.loc[k % 5 == 0, ["c_pre7", "ls_pre7"]] = np.nan
+    _write(ev, path)
+    return path
+
+
+def _base(d):
+    return [d.W, d.c_tok] + _bins(d.c_tok)
+
+
+def _skill(d):
+    return [d.past, d.past1, d.ln_npast]
+
+
+def test_after_a_win_estimates_against_plain_least_squares(rec, tmp_path, monkeypatch):
+    src = _events_with_gaps(rec, tmp_path / "ev2.parquet")
+    ev = _events64(src)
+    for name in ("MIN_REG", "MIN_GROUP", "MIN_BIN"):
+        assert getattr(events, name) > len(ev)                  # at the real sizes nothing is estimated
+        monkeypatch.setattr(events, name, SMALL)
+    res = events.tests(src, tmp_path / "h34.json", all_markets=True)
+    assert set(res) == {s[0] for s in events.SAMPLES}
+    got, checked = res["all markets"], 0
+    assert ev.c_pre7.isna().sum() > 30 and 0.2 < ev.back30.mean() < 0.95
+
+    def w(d, y, cols):
+        d = d[np.isfinite(y.reindex(d.index))]
+        return _first_coef(y[d.index], cols(d), d.wid, d.mid) if len(d) >= SMALL else None
+
+    groups = [("all accounts", ev.clsc >= 0), ("not automated", ev.clsc != 1), ("human", ev.clsc == 0),
+              ("automated", ev.clsc == 1)]
+    for name, keep in groups:
+        e, g = ev[keep], got[name]
+        assert (g["events"], g["accounts"]) == (len(e), e.wid.nunique())
+        assert _same([g["win_rate"], g["mean_price"]], [e.W.mean(), e.c_tok.mean()])
+        # an outcome that has no counterpart before the event: one regression, with the earlier record
+        assert _same(g["back30"]["level"], w(e, e.back30, lambda d: _base(d) + _skill(d)))
+        assert g["back30"]["change"] is None and g["back30"]["n"] == e.back30.notna().sum()
+        for y, pre in (("any_post1", "any_pre1"), ("c_next", "c_pre7"), ("ls_post7", "ls_pre7")):
+            want = {
+                "level": w(e, e[y], lambda d, pre=pre: _base(d) + _skill(d)
+                           + [d[pre].notna(), d[pre].fillna(0)]),
+                "change": w(e, e[y] - e[pre], _base),
+                "placebo_settle": w(e, e[pre], lambda d: _base(d) + _skill(d)),
+                "placebo_entry": w(e, e[events.ENT[pre]], lambda d: _base(d) + _skill(d))}
+            if want["level"] is None:
+                assert y not in g
+                continue
+            for k, v in want.items():
+                assert (g[y][k] is None) if v is None else _same(g[y][k], v), (name, y, k)
+                checked += v is not None
+        # by the size of the bet against the account's earlier stakes
+        rel = e.rel_past.round(AMOUNT_DECIMALS)
+        half, twice = round(math.log(0.5), AMOUNT_DECIMALS), round(math.log(2), AMOUNT_DECIMALS)
+        for key, m in (("rel_small", rel <= half), ("rel_usual", (rel > half) & (rel <= twice)),
+                       ("rel_large", rel > twice)):
+            if m.sum() < SMALL:
+                assert key not in g
+                continue
+            d = e[m]
+            assert g[key]["n"] == len(d)
+            assert _same(g[key]["back30"], w(d, d.back30, lambda d: _base(d) + _skill(d)))
+            assert _same(g[key]["any1_change"], w(d, d.any_post1 - d.any_pre1, _base))
+            checked += 2
+        # the first event of an account has no earlier record
+        d = e[e["first"]]
+        if len(d) >= SMALL:
+            assert g["first_event"]["n"] == len(d)
+            assert _same(g["first_event"]["back30"], w(d, d.back30, _base))
+            checked += 1
+        else:
+            assert "first_event" not in g
+    assert checked > 40 and "first_event" in got["all accounts"]
+    # no event of the synthetic record is in a short round, so the two samples are the same events
+    first = res[events.SAMPLES[0][0]]
+    assert first["all accounts"]["back30"] == got["all accounts"]["back30"]
+
+
+def test_stake_bins_put_a_bet_of_exactly_twice_the_earlier_stakes_in_the_usual_bin():
+    half, twice = np.float32(np.log(0.5)), np.float32(np.log(2))
+    assert float(twice) > math.log(2)                           # single precision: just above the edge
+    rel = np.array([half, twice, np.float32(-2), np.float32(0), np.float32(0.7), np.nan], np.float32)
+    small, usual, large = events.stake_bins(rel)
+    assert small.tolist() == [True, False, True, False, False, False]
+    assert usual.tolist() == [False, True, False, True, False, False]
+    assert large.tolist() == [False, False, False, False, True, False]
+    assert len(events.STAKE_BINS) == 3
+
+
+def test_clustering_check_against_plain_least_squares(rec, tmp_path, monkeypatch):
+    monkeypatch.setattr(events, "MIN_REG", SMALL)
+    src = _events_with_gaps(rec, tmp_path / "ev2.parquet")
+    res = events.cluster_check(src, tmp_path / "cl.json")
+    ev, apart = _events64(src), 0.0
+    for name, keep in (("not automated", ev.clsc != 1), ("automated", ev.clsc == 1)):
+        e = ev[keep & ~ev.updown]
+        wk, gap = e.tau // (7 * DAY), (e.tau - e.t0).astype(float)
+        gi = np.searchsorted(events.GAP_EDGES, gap, "right")
+        gap_bins = [gi == j for j in range(1, 7)]
+        for lab, y, cols in (
+                ("placed another bet within 30 days", e.back30, _base(e) + _skill(e)),
+                ("any new bet within 1 day, change", e.any_post1 - e.any_pre1, _base(e))):
+            assert np.isfinite(y).all()
+            r = res[f"{name}|{lab}"]
+            b, se_market = _first_coef(y, cols, e.wid, e.mid)
+            assert _same([r["b"], r["se_market"]], [b, se_market])
+            assert _same([r["b"], r["se_week"]], _first_coef(y, cols, e.wid, wk))
+            assert _same([r["b_gap"], r["se_gap"]], _first_coef(y, cols + gap_bins, e.wid, e.mid))
+            assert (r["n"], r["weeks"]) == (len(e), wk.nunique())
+            apart = max(apart, abs(r["se_week"] - r["se_market"]))
+            assert abs(r["b_gap"] - r["b"]) > 1e-6               # the bins of the time since the bet matter
+        assert _same(res[f"{name}|gap_on_W"], _first_coef(np.log1p(gap / 3600), _base(e), e.wid, e.mid))
+    assert apart > 1e-4                                         # the two clusterings give different errors
+    with pytest.raises(ValueError, match="unknown groups"):
+        events.cluster_check(f"{rec['c']}/ev2.parquet", tmp_path / "x.json", only=["humans"])
+    with pytest.raises(ValueError, match="unknown groups"):
+        events.tests(f"{rec['c']}/ev2.parquet", tmp_path / "x.json", only=["humans"])
+
+
+def test_round_estimates_against_plain_least_squares(rec, tmp_path, monkeypatch):
+    assert rounds.MIN_BETS > len(_read(rec["c"] / "bets.parquet"))
+    monkeypatch.setattr(rounds, "MIN_BETS", SMALL)
+    # the synthetic rounds have few bets in their first ten seconds: a longer opening and fewer bets needed
+    monkeypatch.setattr(rounds, "OPEN_SECONDS", 120)
+    monkeypatch.setattr(rounds, "OPEN_MIN_BETS", 1)
+    res = rounds.tests(f"{rec['c']}/bets.parquet", rec["dir"] / "rounds.parquet", tmp_path / "h5.json")
+    rt = _read(rec["dir"] / "rounds.parquet")
+    assert _same(res["coin_all"][:2], _first_coef(rt.up, [rt.streak > 0], rt.t_start))
+    assert res["coin_all"][2] == len(rt) == res["rounds"] and "coin_15m" not in res
+    b = _read(rec["c"] / "bets.parquet")
+    b["y"], b["pu"], b["sc"] = b.side > 0, b.streak > 0, b.streak.clip(-rounds.STREAK_CAP, rounds.STREAK_CAP)
+    won = np.where(b.side > 0, b.up, 1 - b.up).astype(np.float32)
+    b["ret"] = (won - b.c_tok.to_numpy(np.float32)).astype(float)
+    b["against"] = np.sign(b.streak) != b.side
+    near = (b.c_tok.astype(float).round(AMOUNT_DECIMALS) >= 0.45) & (b.c_tok.astype(float).round(AMOUNT_DECIMALS) <= 0.55)
+    checked = 0
+    for ci, name in ((0, "human"), (1, "automated")):
+        for lab, m in (("all rounds", b.clsc == ci), ("price paid within 0.45-0.55", near & (b.clsc == ci)),
+                       ("first 60 seconds", (b.t_rel <= 60) & (b.clsc == ci))):
+            d = b[m]
+            if len(d) < SMALL:
+                assert f"{lab}|{name}" not in res["lean"]
+                continue
+            g = res["lean"][f"{lab}|{name}"]
+            assert (g["n"], g["accounts"]) == (len(d), d.wid.nunique())
+            assert _same(g["plain"], _first_coef(d.y, [d.pu], d.wid, d.rnd))
+            assert _same(g["within"], _first_coef(d.y, [d.pu], d.wid, d.rnd, fe=d.wid))
+            assert _same(g["streak"], _first_coef(d.y, [d.sc], d.wid, d.rnd, fe=d.wid))
+            checked += 3
+        d = b[b.clsc == ci]
+        assert _same(res["ret"][name], _first_coef(d.ret, [d.against], d.rnd, d.wid) + [d.ret.mean()])
+    d = b[b.clsc <= 1]
+    human = d.clsc == 0
+    assert _same(res["lean"]["all rounds|diff"],
+                 _first_coef(d.y, [d.pu & human, d.pu], d.wid, d.rnd, fe=d.wid))
+    # the last result or the opening price: bets after the first seconds of rounds with enough early bets
+    early = b[b.t_rel <= rounds.OPEN_SECONDS].groupby("rnd").pe.agg(["mean", "size"])
+    late = b[(b.t_rel > rounds.OPEN_SECONDS)
+             & (b.rnd.map(early["size"]).fillna(0) >= rounds.OPEN_MIN_BETS)].copy()
+    late["po"] = late.rnd.map(early["mean"]).astype(float) - 0.5
+    assert res["price_or_result"]["bets"] == len(late) > 2 * SMALL
+    assert (b.rnd.map(early["size"]).fillna(0) == 0).any()       # rounds without an early bet exist
+    done = checked
+    for ci, name in ((0, "human"), (1, "automated")):
+        d = late[late.clsc == ci]
+        if len(d) < SMALL:
+            assert name not in res["price_or_result"]
+            continue
+        g = res["price_or_result"][name]
+        assert _same(g["alone"], _first_coef(d.y, [d.pu], d.wid, d.rnd, fe=d.wid))
+        assert _same(g["with_price"], _first_coef(d.y, [d.pu, d.po], d.wid, d.rnd, fe=d.wid))
+        assert _same(g["price"], _first_coef(d.y, [d.po, d.pu], d.wid, d.rnd, fe=d.wid))
+        checked += 3
+    assert done >= 6 and checked - done == 6
+
+
+def test_a_price_paid_of_exactly_045_or_055_is_near_even():
+    c = np.array([0.45, 0.55, 0.4499, 0.5501, 0.5], np.float32)
+    assert float(c[0]) < 0.45 and float(c[1]) > 0.55             # single precision: just outside
+    assert rounds.near_even(c).tolist() == [True, True, False, False, True]
+
+
+def test_fifteen_minute_rounds_have_their_own_sequence(tmp_path):
+    t0 = 1_700_000_100
+    rows = [(f"q{j}", f"eth-updown-15m-{t0 + 900 * j}", "Up", "Down", lab, "resolved")
+            for j, lab in enumerate(["Up", "Up", "Down", "Up"])]
+    rows += [(f"f{j}", f"eth-updown-5m-{t0 + 300 * j}", "Up", "Down", lab, "resolved")
+             for j, lab in enumerate(["Down", "Down", "Down"])]
+    rows += [("n0", "eth-updown-4h-1700000100", "Up", "Down", "Up", "resolved"),
+             ("n1", "will-eth-go-up", "Up", "Down", "Up", "resolved")]
+    mk = pd.DataFrame(rows, columns=["cid", "slug", "lab1", "lab2", "win_lab", "status"])
+    _write(mk, tmp_path / "mk.parquet")
+    rounds.rounds_table(tmp_path / "mk.parquet", tmp_path / "rounds.parquet")
+    r = _read(tmp_path / "rounds.parquet").set_index("cid")
+    assert sorted(r.index) == ["f1", "f2", "q1", "q2", "q3"]    # the first round of a sequence has no streak
+    assert r.loc[["q1", "q2", "q3"], "streak"].tolist() == [1, 2, -1] and (r.h[["q1", "q2", "q3"]] == 900).all()
+    assert r.loc[["f1", "f2"], "streak"].tolist() == [-1, -2] and (r.h[["f1", "f2"]] == 300).all()
+    assert sorted(r.rnd) == list(range(5))
+
+
+def test_a_market_without_the_status_resolved_has_no_winner():
+    con = duckdb.connect()
+    rows = [("resolved", "Yes", "Yes", "No"), ("resolved", "No", "Yes", "No"), (None, "Yes", "Yes", "No"),
+            ("open", "Yes", "Yes", "No"), ("resolved", None, "Yes", "No"), ("resolved", "Maybe", "Yes", "No"),
+            ("resolved", "Up", None, "Up"), ("resolved", "Up", "Up", None)]
+    con.register("m", pd.DataFrame(rows, columns=["status", "win_lab", "lab1", "lab2"]))
+    from intellifi.behavioral import PAYOFF1_SQL
+    got = [r[0] for r in con.sql(f"SELECT {PAYOFF1_SQL} FROM m").fetchall()]
+    assert got == [1, 0, None, None, None, None, 0, 1]
+
+
+def test_certain_list_needs_the_class_and_one_impossible_behaviour(tmp_path):
+    c = tmp_path / "c00"
+    c.mkdir()
+    s3, rh, dm, mm = classify.SEC3_MIN, classify.RUN_H_MIN, classify.DAY_MAX_MIN, classify.MIN_MAX_MIN
+    wallets = [f"w{i}" for i in range(8)]
+    _write(pd.DataFrame({"wallet": wallets, "wid": np.arange(8, dtype=np.int32),
+                         "cls": ["automated"] * 2 + ["human"] + ["automated"] * 5}), c / "acct.parquet")
+    anchors = pd.DataFrame({
+        "wallet": wallets[:7],                                  # the last account has no row
+        "sec3": [s3, s3 - 1, s3, 0, 0, 0, None], "run_h": [0, rh - 1, rh, rh, 0, 0, None],
+        "day_max": [0, dm - 1, dm, 0, dm, 0, None], "min_max": [0, mm - 1, mm, 0, 0, mm, None]})
+    _write(anchors, c / "anchors.parquet")
+    assert classify.certain_list(tmp_path) == 4
+    assert sorted(_read(tmp_path / "sure_wid.parquet").wid) == [0, 3, 4, 5]
+
+
+def test_only_the_listed_automated_accounts_stay_automated(rec, tmp_path, monkeypatch):
+    d, c, a = rec["dir"], rec["c"], rec["acct"]
+    auto = sorted(a[a.cls == "automated"].wid)
+    sure, other = auto[:3], auto[3:]
+    assert sure and other
+    _write(pd.DataFrame({"wid": np.array(sure, np.int32)}), tmp_path / "sure.parquet")
+    p = panel.load(f"{d}/c*/panel.parquet", f"{d}/c*/acct.parquet", d / "mkid.parquet",
+                   certain=tmp_path / "sure.parquet")
+    assert set(p[p.cls == "automated"].wid) == set(sure) & set(p.wid)
+    assert set(p[p.wid.isin(other)].cls) == {"unclassified"} and (p.cls == "automated").any()
+    b = _read(c / "bets.parquet")
+    monkeypatch.setattr(rounds, "MIN_BETS", SMALL)
+    h5 = rounds.tests(f"{c}/bets.parquet", d / "rounds.parquet", tmp_path / "h5.json",
+                      certain=tmp_path / "sure.parquet")
+    n = {r["index"]: r["bets"] for r in h5["classes"]}
+    assert n["automated"] == b.wid.isin(sure).sum() > 0
+    assert n["unclassified"] == b.wid.isin(other).sum() > 0
+    for name in ("MIN_REG", "MIN_GROUP", "MIN_BIN"):
+        monkeypatch.setattr(events, name, SMALL)
+    ev = _read(c / "ev2.parquet")
+    h34 = events.tests(f"{c}/ev2.parquet", tmp_path / "h34.json", certain=tmp_path / "sure.parquet")
+    g = h34[events.SAMPLES[0][0]]
+    assert g["automated, certain"]["events"] == ev.wid.isin(sure).sum() > 0
+    assert g["automated, other"]["events"] == ev.wid.isin(other).sum() > 0 and len(g) == 2
+
+
+def test_two_way_panel_rows_take_the_band_after_rounding(tmp_path):
+    con = duckdb.connect()
+    edge = [0.1 - 1e-12, 1 - 0.9, 0.1, 1.1 - 0.2, 0.9 + 1e-12, 0.9 + 1e-6, 0.1 - 1e-6]
+    con.register("t", pd.DataFrame({"p": edge}))
+    got = [r[0] for r in con.sql(f"SELECT {panel.band_sql('p', 0.1, 0.9)} FROM t").fetchall()]
+    assert got == [True, True, True, True, True, False, False] and 1.1 - 0.2 > 0.9 and 1 - 0.9 < 0.1
+    pn = pd.DataFrame({
+        "wid": np.array([0, 0, 1, 1], np.int32), "d": np.array([5] * 4, np.int32),
+        "cid": ["m1", "m2", "m1", "m2"], "q": [10.0, 10.0, -10.0, 10.0], "avgc": [0.5] * 4,
+        "side": np.array([1, 1, -1, 1], np.int32), "age": np.array([3] * 4, np.int32),
+        "p_prev": [1 - 0.9, 1.1 - 0.2, 0.5, 0.95], "sold_tk": np.array([0] * 4, np.int8),
+        "add_tk": np.array([0] * 4, np.int8)})
+    _write(pn, tmp_path / "panel.parquet")
+    _write(pd.DataFrame({"wid": np.array([0, 1], np.int32), "cls": ["human", "automated"]}),
+           tmp_path / "acct.parquet")
+    _write(pd.DataFrame({"cid": ["m1", "m2"], "mid": np.arange(2, dtype=np.int32)}), tmp_path / "mkid.parquet")
+    p = panel.twoway_rows(tmp_path / "panel.parquet", tmp_path / "acct.parquet", tmp_path / "mkid.parquet")
+    # both edge prices are inside; a position at break-even and a price outside the band are not
+    assert sorted(zip(p.wid, p.mid, strict=True)) == [(0, 0), (0, 1)]

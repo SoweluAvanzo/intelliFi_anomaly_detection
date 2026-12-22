@@ -5,7 +5,8 @@ Each test prints its tables to <results>/<name>.txt and writes its estimates to 
 (default results directory: <record directory>/results).
 
   classes      sizes of the account classes and the checks of the classification
-  h12_main     selling positions in gain and adding to positions in loss, entry-price band 0.10-0.90
+  h12_main     selling positions in gain and adding to positions in loss, last price of the day before
+               between 0.10 and 0.90
   h12_twoway   the same with the account and the market-day-side both absorbed
   h12_sure     "automated" restricted to accounts that did something impossible by hand
   h12_wide     band 0.05-0.95
@@ -45,6 +46,13 @@ from intellifi.behavioral import pipeline
 ENTITY = config.PARQUET_DIR / "entity"
 
 
+def positive_int(s: str) -> int:
+    n = int(s)
+    if n < 1:
+        raise argparse.ArgumentTypeError("must be at least 1")
+    return n
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -54,7 +62,7 @@ def main() -> None:
     ap.add_argument("--results", type=Path, default=None,
                     help="where the results go (default: <record directory>/results)")
     ap.add_argument("--only", default=None, help="comma-separated names of the tests to run")
-    ap.add_argument("--jobs", type=int, default=1, help="tests run side by side")
+    ap.add_argument("--jobs", type=positive_int, default=1, help="tests run side by side")
     ap.add_argument("--budget-gb", type=float, default=24,
                     help="largest sum of memory ceilings of the tests running at once")
     ap.add_argument("--named", type=Path, default=None,
@@ -75,21 +83,30 @@ def main() -> None:
     failed = []
     if not a.no_run:
         results.mkdir(parents=True, exist_ok=True)
+        for flag, path in (("--named", a.named), ("--profiles", a.profiles)):
+            if path is not None and not path.exists():
+                raise SystemExit(f"{flag}: {path} does not exist")
         named = a.named or config.BEHAVIORAL_DIR / "named_accounts.json"
         profiles = a.profiles or rec.dir / "profiles_local.json"
         feeds = config.RAW_DIR / "data_api"
         if (only is None or "classes" in only) and not profiles.exists() and feeds.exists():
-            pipeline.run_step("profiles", [config.RAW_DIR, profiles], results / "profiles.txt", 4)
+            rc = pipeline.run_step("profiles", [config.RAW_DIR, profiles], results / "profiles.txt", 4)
+            if rc != 0:
+                profiles.unlink(missing_ok=True)
+                print(f"the public profiles could not be built (see {results / 'profiles.txt'}): "
+                      "the classes are reported without them", flush=True)
+        # the optional inputs of the classes report are used when they are there
         inputs = {k: v for k, v in (("named", named), ("profiles", profiles), ("codes", a.codes),
                                     ("addr_sample", a.addr_sample)) if v.exists()}
         if pipeline.check_outputs(rec, remove_incomplete=True):
-            raise SystemExit("damaged files in the record directory: rebuild the groups listed above")
+            raise SystemExit("damaged files in the record directory (listed above)")
         status = pipeline.run_tests(rec, only=only, jobs=a.jobs, budget_gb=a.budget_gb,
                                     results=results, **inputs)
         failed = sorted(k for k, v in status.items() if v != 0)
     if a.compare:
         rep = pipeline.compare_results(a.compare, results, names=only)
-        failed += [f"compare:{k}" for k, r in rep.items() if r["different"] or r["structure"]]
+        failed += [f"compare:{k}" for k, r in rep.items()
+                   if r.get("different") or r.get("structure") or (only and r.get("missing"))]
     if failed:
         raise SystemExit(f"failed: {failed}")
     print("results:", results)

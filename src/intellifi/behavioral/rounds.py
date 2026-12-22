@@ -22,14 +22,22 @@ import numpy as np
 import pandas as pd
 from scipy.stats import binomtest
 
-from . import CLASS_CODE_SQL, CLASS_NAMES, PAYOFF1_SQL, connect, sql_path
+from . import AMOUNT_DECIMALS, CLASS_CODE_SQL, CLASS_NAMES, PAYOFF1_SQL, connect, sql_path
 from .estimators import fe_ols, fmt
 
 ROUND_SLUG = r"^[a-z]+-updown-(5m|15m)-[0-9]+$"
 STREAK_CAP = 6                 # streaks are capped at this length in the tests
 OPEN_SECONDS = 10              # the opening price of a round is taken from its first seconds
 OPEN_MIN_BETS = 3              # and needs at least this many bets
+MIN_BETS = 2000                # fewest bets for which an estimate is reported
 NAMES = list(CLASS_NAMES)
+
+
+def near_even(c_tok) -> np.ndarray:
+    """True for a price paid between 0.45 and 0.55. The price is stored in single precision, in which 0.45
+    and 0.55 are not exact, so it is compared after rounding."""
+    paid = np.round(np.asarray(c_tok, dtype=np.float64), AMOUNT_DECIMALS)
+    return (paid >= 0.45) & (paid <= 0.55)
 
 
 def market_ids(mk, out) -> int:
@@ -167,13 +175,13 @@ def tests(bets_glob, rounds, out_json, certain=None) -> dict:
     subs = [("all rounds", None), ("5-minute rounds", (b.h15 == 0).to_numpy()),
             ("15-minute rounds", (b.h15 == 1).to_numpy()),
             ("first 60 seconds", (b.t_rel <= 60).to_numpy()),
-            ("price paid within 0.45-0.55", ((b.c_tok >= 0.45) & (b.c_tok <= 0.55)).to_numpy()),
+            ("price paid within 0.45-0.55", near_even(b.c_tok.to_numpy())),
             ("after a single result (streak +1 or -1)", (b.streak.abs() == 1).to_numpy())]
     for lab_, msk in subs:
         for ci in [0, 1, 2]:
             m = (CLS == ci) if msk is None else (msk & (CLS == ci))
             n_ = int(m.sum())
-            if n_ < 2000:
+            if n_ < MIN_BETS:
                 continue
             y_, w_, r_ = Y[m], WID[m], RND[m]
             x1 = PU[m].astype(np.float64)[:, None]
@@ -255,7 +263,7 @@ def tests(bets_glob, rounds, out_json, certain=None) -> dict:
           f"{PO[pl == 1].mean() + 0.5:.4f}, after Down {PO[pl == 0].mean() + 0.5:.4f}")
     for ci in [0, 1, 2]:
         m = cl_ == ci
-        if m.sum() < 2000:
+        if m.sum() < MIN_BETS:
             continue
         ra = fe_ols(yl[m], pl[m][:, None], fe=wl[m], cl=wl[m], cl2=rl_[m], names=["prev_up"])
         rb = fe_ols(yl[m], np.column_stack([pl[m], PO[m]]), fe=wl[m], cl=wl[m], cl2=rl_[m],

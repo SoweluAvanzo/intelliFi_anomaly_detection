@@ -23,6 +23,7 @@ import fcntl
 import glob
 import json
 import math
+import os
 import shutil
 import subprocess
 import sys
@@ -121,10 +122,15 @@ def step_command(step: str, args, mem_gb: float | None = None) -> list[str]:
 
 
 def run_step(step: str, args, out, mem_gb: float | None = None, append: bool = False) -> int:
-    """Run one step with its printed output written to the file `out`. Returns the exit status."""
+    """Run one step with its printed output written to the file `out`. Returns the exit status.
+
+    The step imports the same copy of the package as the caller, whatever else is installed."""
+    env = dict(os.environ)
+    src = str(Path(__file__).resolve().parents[2])
+    env["PYTHONPATH"] = os.pathsep.join([src, *filter(None, [env.get("PYTHONPATH")])])
     with open(out, "a" if append else "w") as fh:
         return subprocess.run(step_command(step, args, mem_gb), stdout=fh, stderr=subprocess.STDOUT,
-                              check=False).returncode
+                              check=False, env=env).returncode
 
 
 def _free_mem_gb() -> float:
@@ -155,18 +161,26 @@ def build_class(rec: Record, k: int, half_samples: bool | None = None,
     """All outputs of account group `k`: trade table, positions, signals, classes, decision panel, events
     and round bets. Returns False, with the reason at the end of the group's log, when a step fails.
 
-    A group that did not finish is rebuilt from its first step. The pieces of its trade table and the heavy
-    intermediate files are removed once it has finished, unless `keep_intermediates`."""
+    A group that did not finish is rebuilt from its first step, after the outputs and scratch files of the
+    earlier attempt are removed. Once it has finished, DONE is written and then, unless `keep_intermediates`,
+    the heavy intermediate files and the pieces of its trade table are removed; a removal that was
+    interrupted is completed by the next call."""
     d = rec.class_dir(k)
     if (d / "DONE").exists():
+        if not keep_intermediates:
+            _remove_inputs(rec, k)
         print(f"class {k} already done", flush=True)
         return True
+    shutil.rmtree(_removing(rec, k), ignore_errors=True)
     for need in (rec.mk, rec.px, rec.mkid, rec.rounds):
         if not need.exists():
             raise FileNotFoundError(f"{need} is missing: build the tables of the record first")
     if not glob.glob(f"{rec.chunks(k)}/*.parquet"):
         raise FileNotFoundError(f"no pieces of the trade table under {rec.chunks(k)}")
     d.mkdir(parents=True, exist_ok=True)
+    _clear_scratch(d)
+    for name in (*CLASS_FILES, "ev2", "sig_even", "sig_odd"):
+        (d / f"{name}.parquet").unlink(missing_ok=True)
     log = d / "log.txt"
     log.write_text("")
     half = (k < HALF_SAMPLE_CLASSES) if half_samples is None else half_samples
@@ -198,17 +212,41 @@ def build_class(rec: Record, k: int, half_samples: bool | None = None,
                 fh.write(f"class {k}: step {step} failed with exit status {rc}\n")
             print(f"class {k}: step {step} failed with exit status {rc} (see {log})", flush=True)
             return False
-    if not keep_intermediates:
-        for name in INTERMEDIATES:
-            (d / name).unlink(missing_ok=True)
-        for p in [*d.glob("*.db"), *d.glob("*.wal")]:
-            p.unlink(missing_ok=True)
-        for p in [*d.glob("_spill*"), *d.glob("*.spill"), rec.chunks(k)]:
-            shutil.rmtree(p, ignore_errors=True)
+    os.sync()                     # the outputs are on disk before anything they were built from is removed
     (d / "DONE").touch()
     with open(log, "a") as fh:
         fh.write(f"=== done {time.strftime('%H:%M:%S')}\n")
+    if not keep_intermediates:
+        _remove_inputs(rec, k)
     return True
+
+
+def _clear_scratch(d: Path) -> None:
+    """Remove the scratch databases and spill folders that a step leaves in a group folder when it is killed."""
+    for p in [*d.glob("*.db"), *d.glob("*.wal")]:
+        p.unlink(missing_ok=True)
+    for p in [*d.glob("_spill*"), *d.glob("*.spill")]:
+        shutil.rmtree(p, ignore_errors=True)
+
+
+def _removing(rec: Record, k: int) -> Path:
+    return rec.dir / "f" / f".removing_k={k}"
+
+
+def _remove_inputs(rec: Record, k: int) -> None:
+    """Remove the heavy intermediates of a finished group and the pieces of its trade table.
+
+    The folder of the pieces is renamed in one step before it is deleted, so a deletion that is interrupted
+    never leaves a folder with a part of the pieces under the name the next build would read."""
+    d = rec.class_dir(k)
+    for name in INTERMEDIATES:
+        (d / name).unlink(missing_ok=True)
+    _clear_scratch(d)
+    gone = _removing(rec, k)
+    shutil.rmtree(gone, ignore_errors=True)
+    if rec.chunks(k).exists():
+        os.replace(rec.chunks(k), gone)
+        shutil.rmtree(gone, ignore_errors=True)
 
 
 def build_classes(rec: Record, ks=None, jobs: int = 2, min_free_mem_gb: float = 10,
@@ -218,7 +256,12 @@ def build_classes(rec: Record, ks=None, jobs: int = 2, min_free_mem_gb: float = 
     Two groups run whenever `jobs` allows; a further one starts only while `min_free_mem_gb` of memory and
     `min_free_disk_gb` of disk are free. Starts are `stagger_s` seconds apart so that the heavy first steps
     of two groups do not coincide."""
+    if jobs < 1:
+        raise ValueError("jobs must be at least 1")
     ks = list(range(N_CLASSES)) if ks is None else list(ks)
+    missing = [str(p) for p in (rec.mk, rec.px, rec.mkid, rec.rounds) if not p.exists()]
+    if missing:
+        raise FileNotFoundError(f"build the tables of the record first; missing: {', '.join(missing)}")
     ok: dict[int, bool] = {}
     running: dict = {}
     lock = threading.Lock()
@@ -312,10 +355,13 @@ def test_jobs(rec: Record, results: Path | None = None, named=None, profiles=Non
 
 def _pool(jobs: list[Job], out: Path, n: int, budget_gb: float) -> dict[str, int]:
     """Run jobs at most `n` at a time while the sum of their memory ceilings stays within `budget_gb`."""
+    if n < 1:
+        raise ValueError("jobs must be at least 1")
     pending, running, status = list(jobs), {}, {}
 
     def run(job):
         t = time.time()
+        (out / f"{job.name}.json").unlink(missing_ok=True)   # no estimates of an earlier run if this one fails
         rc = run_step(job.step, job.args, out / f"{job.name}.txt", job.mem_gb)
         print(f"=== {job.name} {'done' if rc == 0 else f'FAILED (exit status {rc})'} "
               f"{time.strftime('%H:%M:%S')} after {round(time.time() - t)} s", flush=True)
@@ -347,6 +393,11 @@ def run_tests(rec: Record, only=None, jobs: int = 1, budget_gb: float = 24, resu
     done = rec.done()
     if not done:
         raise RuntimeError(f"no finished account group under {rec.dir}")
+    partial = unfinished_with_outputs(rec)
+    if partial:
+        raise RuntimeError(
+            f"groups {partial} under {rec.dir} are not finished but hold tables that the tests would read; "
+            "finish them (scripts/69_behavioral_classes.py) or move their folders away")
     todo = test_jobs(rec, out, **inputs)
     if only:
         unknown = set(only) - {j.name for j in todo}
@@ -358,7 +409,7 @@ def run_tests(rec: Record, only=None, jobs: int = 1, budget_gb: float = 24, resu
         past = [Job(f"past_c{k:02d}", "events-past",
                     (rec.class_dir(k) / "ev.parquet", rec.mk, rec.mkid,
                      rec.class_dir(k) / "ev2.parquet"), CAPS["events-past"])
-                for k in done if not (rec.class_dir(k) / "ev2.parquet").exists()]
+                for k in done if _stale(rec.class_dir(k) / "ev2.parquet", rec.class_dir(k) / "ev.parquet")]
         status.update(_pool(past, out, max(jobs, 1), budget_gb))
         if any(status.values()):
             raise RuntimeError("the past-only controls could not be built for every group")
@@ -375,23 +426,48 @@ def run_tests(rec: Record, only=None, jobs: int = 1, budget_gb: float = 24, resu
     return status
 
 
+def _stale(target: Path, source: Path) -> bool:
+    """Whether `target` is absent or older than the file it is made from."""
+    return not target.exists() or target.stat().st_mtime < source.stat().st_mtime
+
+
+def unfinished_with_outputs(rec: Record) -> list[int]:
+    """Groups without DONE whose folder holds tables that the tests read by pattern."""
+    done = set(rec.done())
+    return [k for k in range(N_CLASSES) if k not in done
+            and any((rec.class_dir(k) / f"{name}.parquet").exists() for name in (*CLASS_FILES, "ev2"))]
+
+
 # -------------------------------------------------------------------------------------------------- integrity
+# tables that have rows whenever the group has accounts; the others can be empty in a small record
+MUST_HAVE_ROWS = ("acct", "sig", "ev")
+
+
 def check_outputs(rec: Record, remove_incomplete: bool = False) -> int:
     """Number of damaged files among the tables of a record and the outputs of its finished groups.
 
-    A file counts as damaged when it cannot be opened or has no rows. With `remove_incomplete`, events
-    tables with past-only controls (ev2) that cannot be opened are deleted so that they are rebuilt."""
+    A file counts as damaged when it cannot be opened, or when it has no rows and is one of the market table,
+    the daily prices, the market ids, or a group's account, signal and event tables. The round table, the
+    decision panel, the anchors and the round bets can be empty in a small record; an empty one is reported
+    and not counted. With `remove_incomplete`, events tables with past-only controls (ev2) that cannot be
+    opened are deleted so that they are rebuilt."""
     bad = n = 0
+
+    def check(p: Path, need_rows: bool) -> int:
+        try:
+            rows = pq.read_metadata(p).num_rows
+        except Exception as e:  # noqa: BLE001 - any failure to open the file is the finding
+            print("DAMAGED", p, repr(e)[:80])
+            return 1
+        if rows <= 0:
+            print("DAMAGED" if need_rows else "empty", p, "no rows")
+            return int(need_rows)
+        return 0
+
     for k in rec.done():
         n += 1
         for name in CLASS_FILES:
-            p = rec.class_dir(k) / f"{name}.parquet"
-            try:
-                if pq.read_metadata(p).num_rows <= 0:
-                    raise ValueError("no rows")
-            except Exception as e:  # noqa: BLE001 - any failure to open the file is the finding
-                print("DAMAGED", p, repr(e)[:80])
-                bad += 1
+            bad += check(rec.class_dir(k) / f"{name}.parquet", name in MUST_HAVE_ROWS)
     for p in sorted(rec.dir.glob("c??/ev2.parquet")):
         try:
             pq.read_metadata(p)
@@ -402,18 +478,32 @@ def check_outputs(rec: Record, remove_incomplete: bool = False) -> int:
             else:
                 print("DAMAGED", p, repr(e)[:80])
                 bad += 1
-    for p in (rec.mk, rec.px, rec.mkid, rec.rounds):
-        try:
-            if pq.read_metadata(p).num_rows <= 0:
-                raise ValueError("no rows")
-        except Exception as e:  # noqa: BLE001
-            print("DAMAGED", p, repr(e)[:80])
-            bad += 1
+    for p in (rec.mk, rec.px, rec.mkid):
+        bad += check(p, True)
+    bad += check(rec.rounds, False)
     print(f"finished classes checked: {n}; damaged files: {bad}")
+    if bad:
+        print("To rebuild a group: delete DONE in its folder and build it again. Once the pieces of its trade "
+              f"table are gone ({rec.dir}/f), the record has to be extracted again first, after deleting "
+              f"{rec.dir}/_done.")
     return bad
 
 
 # ------------------------------------------------------------------------------------------------ comparison
+ABS_TOL = 1e-15          # two numbers this close are the same whatever their size (zeros up to rounding)
+
+
+def _same_number(a, b, tol: float) -> bool:
+    if isinstance(a, int) and isinstance(b, int):
+        return a == b
+    fa, fb = float(a), float(b)
+    if math.isnan(fa) or math.isnan(fb):
+        return math.isnan(fa) and math.isnan(fb)
+    if math.isinf(fa) or math.isinf(fb):
+        return fa == fb
+    return abs(fa - fb) <= max(tol * max(abs(fa), abs(fb)), ABS_TOL)
+
+
 def _walk(a, b, path, tol, out):
     if isinstance(a, dict) and isinstance(b, dict):
         for k in sorted(set(a) | set(b), key=str):
@@ -426,17 +516,16 @@ def _walk(a, b, path, tol, out):
             out["structure"].append(f"{path}: lengths {len(a)} and {len(b)}")
         for i, (x, y) in enumerate(zip(a, b, strict=False)):
             _walk(x, y, f"{path}[{i}]", tol, out)
-    elif isinstance(a, bool) or isinstance(b, bool) or a is None or b is None or isinstance(a, str):
+    elif isinstance(a, bool) or isinstance(b, bool):
         out["values"] += 1
-        if a != b:
+        if type(a) is not type(b) or a != b:
             out["different"].append(f"{path}: {a!r} and {b!r}")
     elif isinstance(a, (int, float)) and isinstance(b, (int, float)):
         out["values"] += 1
-        if math.isnan(a) and math.isnan(b):
-            return
-        gap = abs(a - b)
-        out["max_abs_diff"] = max(out["max_abs_diff"], float("inf") if math.isnan(gap) else gap)
-        if not gap <= tol * max(1.0, abs(a), abs(b)):
+        fa, fb = float(a), float(b)
+        if math.isfinite(fa) and math.isfinite(fb):
+            out["max_abs_diff"] = max(out["max_abs_diff"], abs(fa - fb))
+        if not _same_number(a, b, tol):
             out["different"].append(f"{path}: {a!r} and {b!r}")
     else:
         out["values"] += 1
@@ -447,23 +536,32 @@ def _walk(a, b, path, tol, out):
 def compare_json(a, b, tol: float = 1e-9) -> dict:
     """Compare two result objects value by value.
 
-    Numbers match when they differ by at most `tol`, relative to the larger of the two and of one. The
-    estimates are sums over rows that DuckDB returns in an order that can change between runs, so the last
-    digits of a floating-point result are not reproducible and exact equality is not required."""
+    Whole numbers must be equal. Other numbers match when they differ by at most `tol` relative to the
+    larger of the two, or by less than 1e-15 whatever their size. The estimates are sums over rows that
+    DuckDB returns in an order that can change between runs, so the last digits of a floating-point result
+    are not reproducible and exact equality is not required. A true or false value matches only itself."""
     out = {"values": 0, "max_abs_diff": 0.0, "different": [], "structure": []}
     _walk(a, b, "", tol, out)
     return out
 
 
 def compare_results(dir_a, dir_b, names=None, tol: float = 1e-9) -> dict[str, dict]:
-    """Compare the result files (<name>.json) of two folders; `names` defaults to those in both."""
+    """Compare the result files (<name>.json) of two folders; `names` defaults to those in either.
+
+    A result that only one folder has is reported as not compared, with the key "missing" in its entry."""
     da, db = Path(dir_a), Path(dir_b)
     if names is None:
-        names = sorted({p.stem for p in da.glob("*.json")} & {p.stem for p in db.glob("*.json")})
+        names = sorted({p.stem for p in da.glob("*.json")} | {p.stem for p in db.glob("*.json")})
     rep = {}
     for n in names:
-        with open(da / f"{n}.json") as fa, open(db / f"{n}.json") as fb:
-            rep[n] = compare_json(json.load(fa), json.load(fb), tol)
+        fa, fb = da / f"{n}.json", db / f"{n}.json"
+        if not fa.exists() or not fb.exists():
+            where = [str(d) for d, f in ((da, fa), (db, fb)) if not f.exists()]
+            rep[n] = {"missing": where}
+            print(f"{n:14s} NOT COMPARED: no {n}.json in {' nor in '.join(where)}")
+            continue
+        with open(fa) as ha, open(fb) as hb:
+            rep[n] = compare_json(json.load(ha), json.load(hb), tol)
         r = rep[n]
         verdict = "same" if not r["different"] and not r["structure"] else "DIFFERENT"
         print(f"{n:14s} {verdict}: values {r['values']:,}, largest gap {r['max_abs_diff']:.3g}, "

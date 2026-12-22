@@ -41,8 +41,9 @@ PRICE_DECIMALS = 9
 CLASS_CODE_SQL = ("(CASE a.cls WHEN 'human' THEN 0 WHEN 'automated' THEN 1 WHEN 'occasional' THEN 2 "
                   "ELSE 3 END)::TINYINT")
 
-# payoff of the first outcome of a market table row: 1, 0, or NULL when the market is not resolved
-PAYOFF1_SQL = """CASE WHEN status<>'resolved' OR win_lab IS NULL THEN NULL WHEN win_lab=lab1 THEN 1
+# payoff of the first outcome of a market table row: 1, 0, or NULL when the market is not marked as resolved
+# (a missing status counts as not resolved, also when the record names a winner)
+PAYOFF1_SQL = """CASE WHEN status IS DISTINCT FROM 'resolved' OR win_lab IS NULL THEN NULL WHEN win_lab=lab1 THEN 1
          WHEN win_lab=lab2 THEN 0 WHEN lab1 IS NULL AND lab2 IS NOT NULL THEN 1
          WHEN lab2 IS NULL AND lab1 IS NOT NULL THEN 0 END"""
 

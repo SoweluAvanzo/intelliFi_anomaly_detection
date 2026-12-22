@@ -48,6 +48,13 @@ def parse_classes(s: str) -> list[int]:
     return sorted(set(ks))
 
 
+def positive_int(s: str) -> int:
+    n = int(s)
+    if n < 1:
+        raise argparse.ArgumentTypeError("must be at least 1")
+    return n
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -56,7 +63,7 @@ def main() -> None:
                     help="record directory (default: <behavioural data directory>/<record>)")
     ap.add_argument("--classes", type=parse_classes, default=list(range(N_CLASSES)),
                     help="groups to build, such as 0-19 or 0,3,7 (default: all)")
-    ap.add_argument("--jobs", type=int, default=2, help="groups built side by side")
+    ap.add_argument("--jobs", type=positive_int, default=2, help="groups built side by side")
     ap.add_argument("--min-free-mem-gb", type=float, default=10,
                     help="memory that must be free before a third or later group starts")
     ap.add_argument("--min-free-disk-gb", type=float, default=12)

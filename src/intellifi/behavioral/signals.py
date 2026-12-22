@@ -55,7 +55,7 @@ def account_signals(trades, out, where="TRUE", memory_limit="3GB", threads=3) ->
     def log(m):
         print(m, round(time.time() - t), "s", flush=True)
 
-    c.execute(f"CREATE VIEW f AS SELECT * FROM '{sql_path(trades)}' WHERE {where}")
+    c.execute(f"CREATE OR REPLACE VIEW f AS SELECT * FROM '{sql_path(trades)}' WHERE {where}")
     # own orders: one per (account, market, second)
     c.execute("""CREATE OR REPLACE TABLE te AS
                  SELECT wallet, cid, ts, sum(sh) sh, sum(sh*pe)/sum(sh) pe, sum(sgn*sh) dq
@@ -128,7 +128,7 @@ def anchors(trades, out, memory_limit="3GB", threads=3) -> tuple:
 
     Accounts without an own order are absent from the table."""
     c = _connect(out, memory_limit, threads)
-    c.execute(f"CREATE TABLE te AS SELECT DISTINCT wallet, cid, ts FROM '{sql_path(trades)}' "
+    c.execute(f"CREATE OR REPLACE TABLE te AS SELECT DISTINCT wallet, cid, ts FROM '{sql_path(trades)}' "
               "WHERE rl='T'")
     c.execute(f"""COPY (
     WITH s AS (SELECT wallet, ts, count(*) k FROM te GROUP BY 1,2),

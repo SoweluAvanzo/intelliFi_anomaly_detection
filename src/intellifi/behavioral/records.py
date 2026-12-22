@@ -37,11 +37,9 @@ from pathlib import Path
 
 from . import N_CLASSES, PRICE_DECIMALS, connect, sql_path
 
-# fills of the archive that are usable: a price and an amount, a direction, and (for trade tables) two
-# different accounts
+# fills of the archive that are usable: a price and an amount, a direction, and two different accounts
 OK_V1 = ("price>0 AND price<1 AND usdc_amount>0 AND p_event>0 AND p_event<1 "
-         "AND taker_direction IN ('BUY','SELL')")
-OK_V1_TRADES = OK_V1 + " AND lower(taker)<>lower(maker)"
+         "AND taker_direction IN ('BUY','SELL') AND lower(taker)<>lower(maker)")
 CHUNK_BYTES = 300e6                 # daily files are read in groups of about this size
 V2_WINDOW = 100_000                 # blocks per extraction window of the second record
 V2_EXCHANGES = ("v2_a", "v2_b")
@@ -76,6 +74,17 @@ def _cleanup(*paths):
             for q in (p, Path(str(p) + ".wal")):
                 if q.exists():
                     q.unlink()
+
+
+def _read_marker(mark: Path) -> list[str] | None:
+    """Fields of the marker of a finished chunk or window; None when it is absent or was cut short (a marker
+    that a power cut left empty counts as not written, so the chunk is extracted again)."""
+    try:
+        got = mark.read_text().split()
+        int(got[0]), int(got[1])
+    except (OSError, ValueError, IndexError):
+        return None
+    return got
 
 
 def _archive_files(archive_dir) -> list[str]:
@@ -190,27 +199,32 @@ def v1_trades(archive_dir, out_dir, memory_limit="6GB", threads=8) -> dict:
     print(f"{len(files)} daily files in {len(chunks)} chunks", flush=True)
     for i, ch in enumerate(chunks):
         mark = out / "_done" / f"{i:04d}"
-        if mark.exists():
-            r, n = mark.read_text().split()
-            tot_rows += int(r)
-            tot_fills += int(n)
+        ident = [os.path.basename(ch[0]), os.path.basename(ch[-1]), str(len(ch))]
+        got = _read_marker(mark)
+        if got is not None:
+            if got[2:] and got[2:] != ident:
+                raise RuntimeError(
+                    f"chunk {i} was extracted from the files {' '.join(got[2:])} and is now "
+                    f"{' '.join(ident)}: the archive changed, remove {out}/f and {out}/_done and extract again")
+            tot_rows += int(got[0])
+            tot_fills += int(got[1])
             continue
         src = _file_list(ch)
         c.execute(f"""CREATE OR REPLACE TABLE x AS
           SELECT lower(taker) wallet, condition_id cid, block_timestamp ts, 'T' rl, D::INT sgn,
                  sum(usdc_amount/price) sh,
                  sum(usdc_amount/price*p_event)/sum(usdc_amount/price) pe, count(*) n_fills
-          FROM {src} WHERE {OK_V1_TRADES} GROUP BY 1,2,3,5
+          FROM {src} WHERE {OK_V1} GROUP BY 1,2,3,5
           UNION ALL
           SELECT lower(maker), condition_id, block_timestamp, 'M', (-D)::INT, sum(usdc_amount/price),
                  sum(usdc_amount/price*p_event)/sum(usdc_amount/price), count(*)
-          FROM {src} WHERE {OK_V1_TRADES} GROUP BY 1,2,3,5""")
+          FROM {src} WHERE {OK_V1} GROUP BY 1,2,3,5""")
         r, n = c.sql("SELECT count(*), coalesce(sum(n_fills), 0) FROM x").fetchone()
         if r:
             c.execute(f"""COPY (SELECT *, (hash(wallet)%{N_CLASSES})::INT k FROM x)
                 TO '{sql_path(out / 'f')}' (FORMAT PARQUET, PARTITION_BY (k),
                 FILENAME_PATTERN 'c{i:04d}_{{i}}', OVERWRITE_OR_IGNORE true)""")
-        mark.write_text(f"{r} {n}")
+        mark.write_text(f"{r} {n} {' '.join(ident)}")
         tot_rows += r
         tot_fills += n
         print(f"chunk {i+1}/{len(chunks)} {os.path.basename(ch[0])[:10]}.."
@@ -250,8 +264,8 @@ def v2_trades(tape_dir, conditions, out_dir, exclude_mk=None, w0=None, w1=None,
     for sub in ("f", "_done", "_mk"):
         (out / sub).mkdir(parents=True, exist_ok=True)
     rng, lo0, hi1, nw = v2_windows(tape_dir, window)
-    w0 = 0 if w0 is None else w0
-    w1 = nw - 1 if w1 is None else w1
+    w0 = 0 if w0 is None else max(0, w0)
+    w1 = nw - 1 if w1 is None else min(w1, nw - 1)
     c = _connect(out / f"x_{w0}.db", out / f"_spillx_{w0}", memory_limit, threads)
     excl = (f"AND condition_id NOT IN (SELECT cid FROM '{sql_path(exclude_mk)}')"
             if exclude_mk else "")
@@ -268,13 +282,19 @@ def v2_trades(tape_dir, conditions, out_dir, exclude_mk=None, w0=None, w1=None,
     tot = 0
     for i in range(w0, w1 + 1):
         mark = out / "_done" / f"{i:04d}"
-        if mark.exists():
-            tot += int(mark.read_text().split()[0])
-            continue
         lo, hi = lo0 + i * window, lo0 + (i + 1) * window
+        end = min(hi, hi1 + 1)              # one past the last block of the window that the tape holds
+        got = _read_marker(mark)
+        if got is not None:
+            if got[2:] and got[2:] != [str(lo), str(end)]:
+                raise RuntimeError(
+                    f"window {i} was extracted for the blocks {got[2]} to {got[3]} and is now {lo} to {end}: "
+                    f"the tape changed, remove {out}/f, {out}/_mk and {out}/_done and extract again")
+            tot += int(got[0])
+            continue
         files = [p for a, b, p in rng if b >= lo and a < hi]
         if not files:
-            mark.write_text("0 0")
+            mark.write_text(f"0 0 {lo} {end}")
             continue
         src = _file_list(files)
         c.execute(f"""CREATE OR REPLACE TABLE r AS
@@ -303,7 +323,7 @@ def v2_trades(tape_dir, conditions, out_dir, exclude_mk=None, w0=None, w1=None,
                     count(*) n_fills,
                     sum(usdc) usd, arg_max(pe, o) p, max(o) o FROM r GROUP BY 1,2)
                 TO '{sql_path(out / '_mk' / f'w{i:04d}.parquet')}' (FORMAT PARQUET)""")
-        mark.write_text(f"{n} {len(files)}")
+        mark.write_text(f"{n} {len(files)} {lo} {end}")
         tot += n
         print(f"window {i+1}/{nw} blocks {lo}-{hi} files {len(files)} fills {n:,} | total {tot:,} "
               f"| {round(time.time()-t)} s", flush=True)

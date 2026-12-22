@@ -59,9 +59,10 @@ def _parser() -> argparse.ArgumentParser:
         **band)
     add("test-twoway", "panel_glob", "acct_glob", "mkid", "out_json", **band)
     add("test-events", "ev_glob", "out_json", certain={"default": None},
-        only={"default": None, "help": "comma-separated names of the groups of accounts"},
+        only={"default": None, "help": "names of the groups of accounts, separated by semicolons"},
         all_markets={"action": "store_true"})
-    add("test-cluster", "ev_glob", "out_json", only={"default": None})
+    add("test-cluster", "ev_glob", "out_json",
+        only={"default": None, "help": "names of the groups of accounts, separated by semicolons"})
     add("test-rounds", "bets_glob", "rounds", "out_json", certain={"default": None})
     return ap
 
@@ -69,6 +70,11 @@ def _parser() -> argparse.ArgumentParser:
 def _tuned(a) -> dict:
     """The memory and thread options that were given, so that each function keeps its own default."""
     return {k: v for k in ("memory_limit", "threads") if (v := getattr(a, k, None)) is not None}
+
+
+def _names(s: str | None) -> list[str] | None:
+    """Names separated by semicolons (the names of the groups of accounts contain commas)."""
+    return [x.strip() for x in s.split(";") if x.strip()] if s else None
 
 
 def main(argv=None) -> None:
@@ -142,10 +148,10 @@ def main(argv=None) -> None:
     elif s == "test-events":
         from . import events
         events.tests(a.ev_glob, a.out_json, certain=a.certain,
-                     only=a.only.split(",") if a.only else None, all_markets=a.all_markets)
+                     only=_names(a.only), all_markets=a.all_markets)
     elif s == "test-cluster":
         from . import events
-        events.cluster_check(a.ev_glob, a.out_json, only=a.only.split(",") if a.only else None)
+        events.cluster_check(a.ev_glob, a.out_json, only=_names(a.only))
     elif s == "test-rounds":
         from . import rounds
         rounds.tests(a.bets_glob, a.rounds, a.out_json, certain=a.certain)

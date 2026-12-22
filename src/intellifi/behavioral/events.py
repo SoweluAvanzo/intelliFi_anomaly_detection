@@ -26,7 +26,7 @@ import json
 import numpy as np
 import pandas as pd
 
-from . import CLASS_CODE_SQL, DAY, PAYOFF1_SQL, PRICE_DECIMALS, connect, sql_path
+from . import AMOUNT_DECIMALS, CLASS_CODE_SQL, DAY, PAYOFF1_SQL, PRICE_DECIMALS, connect, sql_path
 from .estimators import fmt, ols_lean
 
 PRICE_LO, PRICE_HI = 0.15, 0.85          # price of the outcome bought, for a bet to be an event
@@ -34,6 +34,8 @@ STAKE_WINDOW = 3600                      # seconds after the opening trade that 
 FOLLOW_UP = 30 * DAY
 SHIFT = 2 ** 31                          # sort key: account id * SHIFT + time (times are below 2**31)
 EDGES = [0.25, 0.35, 0.45, 0.55, 0.65, 0.75]     # right-closed price bins; [0.15, 0.25] is the base
+# fewest rows for which an estimate is reported: a regression, a group of accounts, a bin of the bet size
+MIN_REG, MIN_GROUP, MIN_BIN = 500, 1000, 2000
 # categories of a market table (column cat2) as integer codes; anything else is 0
 CATEGORIES = ("Price Action", "Crypto", "Sports", "Politics", "Finance", "Other", "Sci-Tech", "Culture")
 # a named up-or-down round of any length (5 minutes, 15 minutes, 4 hours)
@@ -267,6 +269,19 @@ def _price_bins(c):
     return [(b == j + 1).astype(np.float64) for j in range(6)]
 
 
+STAKE_BINS = ("small bet (at most half the stake of its earlier bets)", "usual bet",
+              "large bet (over twice the stake of its earlier bets)")
+
+
+def stake_bins(rel_past) -> list:
+    """Masks of the three bins of `STAKE_BINS` for the log ratio of a stake to the account's earlier stakes.
+    The ratio is stored in single precision: both sides are rounded, so that a bet of exactly half or
+    exactly twice the earlier stakes falls in the bin that ends there. A missing ratio is in no bin."""
+    rel = np.round(np.asarray(rel_past, dtype=np.float64), AMOUNT_DECIMALS)
+    half, twice = round(float(np.log(0.5)), AMOUNT_DECIMALS), round(float(np.log(2)), AMOUNT_DECIMALS)
+    return [rel <= half, (rel > half) & (rel <= twice), rel > twice]
+
+
 def tests(ev_glob, out_json, certain=None, only=None, all_markets=False) -> dict:
     """After a win against after a loss, on the event tables matched by `ev_glob`.
 
@@ -286,7 +301,7 @@ def tests(ev_glob, out_json, certain=None, only=None, all_markets=False) -> dict
     def reg(A, y, extra, mask):
         """y on W, the price, the price bins and the columns of `extra`, rows of `mask` with y present"""
         m = mask & np.isfinite(y)
-        if m.sum() < 500:
+        if m.sum() < MIN_REG:
             return None
         c = A["c_tok"][m]
         cols = [A["W"][m].astype(np.float64), c] + _price_bins(c)
@@ -326,6 +341,9 @@ def tests(ev_glob, out_json, certain=None, only=None, all_markets=False) -> dict
         groups = [("automated, certain", f"clsc=1 AND wid IN (SELECT wid FROM '{s}')"),
                   ("automated, other", f"clsc=1 AND wid NOT IN (SELECT wid FROM '{s}')")]
     if only:
+        unknown = sorted(set(only) - {g[0] for g in groups})
+        if unknown:
+            raise ValueError(f"unknown groups of accounts {unknown}; known: {[g[0] for g in groups]}")
         groups = [g for g in groups if g[0] in only]
     samples = SAMPLES if all_markets else SAMPLES[:1]
     res = {}
@@ -339,7 +357,7 @@ def tests(ev_glob, out_json, certain=None, only=None, all_markets=False) -> dict
             w = f"{gw} AND {flt}"
             n, na, wr, mp = con.sql(f"SELECT count(*), count(DISTINCT wid), avg(W), avg(c_tok) "
                                     f"FROM {src} WHERE {w}").fetchone()
-            if n < 1000:
+            if n < MIN_GROUP:
                 continue
             if n > MAX_EVENTS:
                 print(f"--- {cls}: events {n:,} (not estimated here: too large for this machine's "
@@ -368,12 +386,8 @@ def tests(ev_glob, out_json, certain=None, only=None, all_markets=False) -> dict
             # by size of the bet relative to the account's earlier stakes
             A = fetch(["wid", "mid", "W", "c_tok"] + SKILL
                       + ["rel_past", "any_post1", "any_pre1", "any_ent1", "back30"], w)
-            for nm, lo, hi in [
-                    ("small bet (below half the stake of its earlier bets)", -np.inf, np.log(0.5)),
-                    ("usual bet", np.log(0.5), np.log(2)),
-                    ("large bet (over twice the stake of its earlier bets)", np.log(2), np.inf)]:
-                m = (A["rel_past"] > lo) & (A["rel_past"] <= hi)
-                if m.sum() < 2000:
+            for nm, m in zip(STAKE_BINS, stake_bins(A["rel_past"]), strict=True):
+                if m.sum() < MIN_BIN:
                     continue
                 a, b, c, e_ = three(A, "any_post1", "any_pre1", m)
                 a2, _, _, _ = three(A, "back30", None, m)
@@ -386,7 +400,7 @@ def tests(ev_glob, out_json, certain=None, only=None, all_markets=False) -> dict
             # the first event of each account: no earlier record to control for
             A = fetch(["wid", "mid", "W", "c_tok"] + SKILL + ["first", "back30", "any_post1"], w)
             fm = A["first"].astype(bool)
-            if fm.sum() >= 2000:
+            if fm.sum() >= MIN_BIN:
                 rf = reg(A, A["back30"].astype(np.float64), {}, fm)
                 rf1 = reg(A, A["any_post1"].astype(np.float64), {}, fm)
                 print(f"      first event of each account: another bet within 30 days {f3(rf)} | "
@@ -424,6 +438,9 @@ def cluster_check(ev_glob, out_json, only=None) -> dict:
     that loses, and activity fades after a bet."""
     con = connect(memory_limit="3GB", threads=6)
     res = {}
+    unknown = sorted(set(only or ()) - {g[0] for g in CLUSTER_GROUPS})
+    if unknown:
+        raise ValueError(f"unknown groups of accounts {unknown}; known: {[g[0] for g in CLUSTER_GROUPS]}")
     groups = [g for g in CLUSTER_GROUPS if not only or g[0] in only]
     for gname, gw in groups:
         for lab, expr, lev in CLUSTER_SPECS:
@@ -434,7 +451,7 @@ def cluster_check(ev_glob, out_json, only=None) -> dict:
                 WHERE {gw} AND NOT e.updown AND ({expr}) IS NOT NULL""").fetchnumpy()
             y = np.asarray(a["y"], float)
             ok = np.isfinite(y)
-            if ok.sum() < 500:
+            if ok.sum() < MIN_REG:
                 continue
             c = np.asarray(a["c_tok"][ok], float)
             cols = [a["W"][ok].astype(float), c] + _price_bins(c)

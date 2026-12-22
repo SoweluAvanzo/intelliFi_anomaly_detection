@@ -39,7 +39,13 @@ DAY_CAP = 200                  # days kept per account
 MAX_STALE_DAYS = 14            # oldest acceptable last price before the day
 N_BUCKETS = 16                 # the join of days and positions is done in this many parts
 GAIN_EDGES = [-1, -0.30, -0.20, -0.10, -0.05, -0.02, 0, 0.02, 0.05, 0.10, 0.20, 0.30, 1]
+MIN_ROWS, MIN_ROWS_AFTER = 200, 300   # fewest rows for which an estimate is reported
 CL = list(CLASS_NAMES)
+
+
+def band_sql(column: str, lo, hi) -> str:
+    """SQL condition for a price inside [lo, hi], compared after rounding (see `PRICE_DECIMALS`)."""
+    return f"round({column}, {PRICE_DECIMALS}) BETWEEN {lo} AND {hi}"
 
 
 def build(class_dir, market_dir, acct, out=None, memory_limit="3500MB", threads=4) -> tuple:
@@ -101,7 +107,7 @@ def build(class_dir, market_dir, acct, out=None, memory_limit="3500MB", threads=
                coalesce(e.add_tk,0), coalesce(e.add_mk,0), e.sell_pe, e.add_pe, m.payoff1, m.d_end
         FROM jp JOIN acct w USING(wallet) JOIN mkd m USING(cid)
         LEFT JOIN ev e ON e.wallet=jp.wallet AND e.cid=jp.cid AND e.d=jp.d AND e.ep=jp.ep
-        WHERE round(jp.p_prev, {PRICE_DECIMALS}) BETWEEN 0.05 AND 0.95
+        WHERE {band_sql('jp.p_prev', 0.05, 0.95)}
           AND jp.d - jp.d_prev <= {MAX_STALE_DAYS}""")
         log("bucket", b, c.sql("SELECT count(*) FROM pn").fetchone())
     c.execute(f"COPY (SELECT * FROM pn ORDER BY wid, d, cid) TO '{sql_path(out)}' (FORMAT PARQUET)")
@@ -155,7 +161,7 @@ def load(panel_glob, acct_glob, mkid, lo=0.10, hi=0.90, gap_mk=None, fee_mk=None
         FROM read_parquet('{sql_path(panel_glob)}') p
         JOIN (SELECT wid, cls FROM read_parquet('{sql_path(acct_glob)}')) a USING(wid)
         JOIN '{sql_path(mkid)}' m USING(cid)
-        WHERE round(p_prev, {PRICE_DECIMALS}) BETWEEN {lo} AND {hi}
+        WHERE {band_sql('p_prev', lo, hi)}
           AND abs(side*(p_prev-avgc)) > 1e-9
         {exclusion_sql(gap_mk, fee_mk)}""").df()
     con.close()
@@ -184,7 +190,7 @@ def _block(p, res, title, y, x, key):
     out = {}
     for c in CL:
         d = p[p.cls == c]
-        if len(d) < 200:
+        if len(d) < MIN_ROWS:
             continue
         o = {}
         # within account-day: among the positions the account held that day
@@ -204,7 +210,7 @@ def _block(p, res, title, y, x, key):
         out[c] = {k: {"b": v["coef"][x], "se": v["se"][x], "n": v["n"], "cells": v["cells"],
                       "clusters": v["clusters"], "ymean": v["ymean"]} for k, v in o.items()}
     d = p[p.cls.isin(["human", "automated"])].copy()
-    if len(d) < 200:
+    if len(d) < MIN_ROWS:
         res[key] = out
         return
     d["H"] = (d.cls == "human").astype(float)
@@ -252,9 +258,11 @@ def tests(panel_glob, acct_glob, mkid, out_json, lo=0.10, hi=0.90, gap_mk=None, 
     # market was still undecided at the close, and sales counted only when made at a price of the
     # outcome held within 0.05-0.95.
     print("\n== H1 without sales after the market was decided ==")
-    p["tokpx"] = np.where(p.side > 0, p.sell_pe, 1 - p.sell_pe)
+    # the sale price is read in single precision, so it is compared after rounding to six decimals
+    p["tokpx"] = np.round(np.where(p.side > 0, p.sell_pe, 1 - p.sell_pe).astype(np.float64), AMOUNT_DECIMALS)
     p["sold_unc"] = ((p.sold_tk == 1) & (p.tokpx >= 0.05) & (p.tokpx <= 0.95)).astype(float)
-    und = ((p.p_close >= 0.05) & (p.p_close <= 0.95)).to_numpy()
+    close = np.round(p.p_close.to_numpy(np.float64), PRICE_DECIMALS)
+    und = (close >= 0.05) & (close <= 0.95)
     res["undecided"] = {}
     print(f"   position-days on which the market left 0.05-0.95 by the close: {1 - und.mean():.3f}; "
           f"sales by own order made outside 0.05-0.95: "
@@ -263,7 +271,7 @@ def tests(panel_glob, acct_glob, mkid, out_json, lo=0.10, hi=0.90, gap_mk=None, 
         for nm, d, y in [("days still undecided at the close", p[(p.cls == c).to_numpy() & und],
                           "sold_tk"),
                          ("sales priced within 0.05-0.95", p[p.cls == c], "sold_unc")]:
-            if len(d) < 200:
+            if len(d) < MIN_ROWS:
                 continue
             ra = fe_ols(d[y], d[["gain"]].to_numpy(), fe=d.ad, cl=d.wid, names=["gain"])
             rb = fe_ols(d[y], d[["gain", "lval", "lage"]].to_numpy(), fe=d.mds, cl=d.wid,
@@ -327,7 +335,7 @@ def tests(panel_glob, acct_glob, mkid, out_json, lo=0.10, hi=0.90, gap_mk=None, 
     res["jump"] = {}
     for c in ["human", "automated"]:
         d = loc[loc.cls == c]
-        if len(d) < 300:
+        if len(d) < MIN_ROWS_AFTER:
             continue
         r = fe_ols(d.sold_tk, d[["gain"]].to_numpy(), fe=d.ad, cl=d.wid, names=["gain"])
         r0 = fe_ols(d.sold_tk, d[["gain"]].to_numpy(), cl=d.wid, names=["gain"])
@@ -347,7 +355,7 @@ def tests(panel_glob, acct_glob, mkid, out_json, lo=0.10, hi=0.90, gap_mk=None, 
     res["after"] = {}
     for c in CL:
         d = q[q.cls == c]
-        if len(d) < 300:
+        if len(d) < MIN_ROWS_AFTER:
             continue
         X = pd.get_dummies(d.grp).reindex(columns=groups, fill_value=False).astype(float)
         b = np.linalg.lstsq(X.to_numpy(), d.r.to_numpy(), rcond=None)[0]       # the four group means
@@ -372,12 +380,9 @@ def tests(panel_glob, acct_glob, mkid, out_json, lo=0.10, hi=0.90, gap_mk=None, 
     return res
 
 
-def twoway(panel_glob, acct_glob, mkid, out_json, lo=0.10, hi=0.90, gap_mk=None, fee_mk=None) -> dict:
-    """Selling on gain and adding on loss with the account and the market-day-side both absorbed.
-
-    The paper gain then varies only between accounts holding the same side of the same market on the same
-    day, net of each account's own average propensity to sell or to add. Hand-operated and automated
-    accounts only."""
+def twoway_rows(panel_glob, acct_glob, mkid, lo=0.10, hi=0.90, gap_mk=None, fee_mk=None) -> pd.DataFrame:
+    """Panel rows of the hand-operated and the automated accounts for `twoway`: previous close in
+    [lo, hi], position not exactly at break-even."""
     con = connect(memory_limit="4GB", threads=6)
     p = con.sql(f"""SELECT p.wid, p.d, m.mid, abs(p.q) aq, p.avgc, p.side::TINYINT side, p.age,
                p.p_prev, p.sold_tk, p.add_tk,
@@ -386,10 +391,20 @@ def twoway(panel_glob, acct_glob, mkid, out_json, lo=0.10, hi=0.90, gap_mk=None,
         FROM read_parquet('{sql_path(panel_glob)}') p
         JOIN (SELECT wid, cls FROM read_parquet('{sql_path(acct_glob)}')) a USING(wid)
         JOIN '{sql_path(mkid)}' m USING(cid)
-        WHERE round(p_prev, {PRICE_DECIMALS}) BETWEEN {lo} AND {hi}
+        WHERE {band_sql('p_prev', lo, hi)}
           AND abs(side*(p_prev-avgc)) > 1e-9
           AND a.cls IN ('human','automated'){exclusion_sql(gap_mk, fee_mk)}""").df()
     con.close()
+    return p
+
+
+def twoway(panel_glob, acct_glob, mkid, out_json, lo=0.10, hi=0.90, gap_mk=None, fee_mk=None) -> dict:
+    """Selling on gain and adding on loss with the account and the market-day-side both absorbed.
+
+    The paper gain then varies only between accounts holding the same side of the same market on the same
+    day, net of each account's own average propensity to sell or to add. Hand-operated and automated
+    accounts only."""
+    p = twoway_rows(panel_glob, acct_glob, mkid, lo, hi, gap_mk, fee_mk)
     g = p.side * (p.p_prev - p.avgc)
     p["gain"] = (g > 0).astype(float)
     p["loss"] = 1.0 - p.gain
@@ -400,7 +415,7 @@ def twoway(panel_glob, acct_glob, mkid, out_json, lo=0.10, hi=0.90, gap_mk=None,
     res = {"band": [lo, hi]}
     for ci, cls in [(0, "human"), (1, "automated")]:
         d = p[p.clsc == ci]
-        if len(d) < 200:
+        if len(d) < MIN_ROWS:
             continue
         for y, x in [("sold_tk", "gain"), ("add_tk", "loss")]:
             r = twfe(d[y].to_numpy(float), d[[x, "lval", "lage"]].to_numpy(float), d.wid.to_numpy(),

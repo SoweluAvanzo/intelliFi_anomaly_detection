@@ -26,7 +26,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from . import connect, sql_path
+from . import PRICE_DECIMALS, connect, sql_path
 
 RULES = ("a_norest", "a_speed", "a_volume", "a_quote")
 
@@ -41,15 +41,20 @@ def classify(s: pd.DataFrame) -> pd.DataFrame:
     def f(c):
         return s[c].fillna(0).astype(float)
 
+    def r(x):                     # shares and interpolated quantiles are compared after rounding
+        return x.round(PRICE_DECIMALS)
+
     n_tk, tk_days = f("n_tk"), f("tk_days")
-    two_share = (f("mk_two_mdays") / f("mk_mdays").replace(0, np.nan)).fillna(0)
-    a_norest = (n_tk >= 100) & (tk_days >= 10) & (f("quiet6") >= 0.10)
-    a_speed = (n_tk >= 50) & (f("fastx") >= 0.05)
-    a_volume = f("tk_day_p90") >= 200
-    a_quote = (f("mk_two_mdays") >= 30) & (two_share >= 0.5) & (f("mk_breadth_p90") >= 5)
+    quiet6, fastx, day_p90, breadth_p90 = (r(f(c)) for c in ("quiet6", "fastx", "tk_day_p90",
+                                                               "mk_breadth_p90"))
+    two_share = r((f("mk_two_mdays") / f("mk_mdays").replace(0, np.nan)).fillna(0))
+    a_norest = (n_tk >= 100) & (tk_days >= 10) & (quiet6 >= 0.10)
+    a_speed = (n_tk >= 50) & (fastx >= 0.05)
+    a_volume = day_p90 >= 200
+    a_quote = (f("mk_two_mdays") >= 30) & (two_share >= 0.5) & (breadth_p90 >= 5)
     auto = a_norest | a_speed | a_volume | a_quote
-    human = ((~auto) & (n_tk >= 20) & (tk_days >= 5) & (f("quiet6") <= 0.02) & (f("fastx") <= 0.01)
-             & (f("tk_day_p90") <= 50) & ((two_share < 0.25) | (f("mk_mdays") < 10)))
+    human = ((~auto) & (n_tk >= 20) & (tk_days >= 5) & (quiet6 <= 0.02) & (fastx <= 0.01)
+             & (day_p90 <= 50) & ((two_share < 0.25) | (f("mk_mdays") < 10)))
     occ = (~auto) & ((n_tk < 20) | (tk_days < 5))
     cls = np.where(auto, "automated",
                    np.where(human, "human", np.where(occ, "occasional", "unclassified")))

@@ -91,8 +91,9 @@ def main() -> None:
     ap.add_argument("--clob-tokens", type=Path, default=CLOB_TOKENS,
                     help="v2: names and tags of the markets")
     ap.add_argument("--exclude-mk", default=None,
-                    help="v2: market table whose markets are left out (default: the v1 record's; "
-                         "'none' to keep every market)")
+                    help="v2: market table whose markets are left out (default: mk.parquet of the v1 "
+                         "record in the behavioural data directory, whatever --dir is; 'none' to keep "
+                         "every market)")
     ap.add_argument("--jobs", type=int, default=1, help="v2: processes for the trade extraction")
     a = ap.parse_args()
 
