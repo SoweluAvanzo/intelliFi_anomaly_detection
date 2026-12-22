@@ -70,6 +70,8 @@ EVENTS_PARQUET = PARQUET_DIR / "events"
 NEG_RISK_FAMILIES_PARQUET = PARQUET_DIR / "neg_risk_families"
 TRADES_PARQUET = PARQUET_DIR / "trades"        # partitioned by condition_id
 HOLDERS_PARQUET = PARQUET_DIR / "holders"      # partitioned by condition_id
+# Behavioural tests (scripts/68-70): one sub-directory per record of fills, `v1` and `v2`
+BEHAVIORAL_DIR = Path(os.getenv("INTELLIFI_BEHAVIORAL_DIR", PARQUET_DIR / "behavioral"))
 
 # --- HTTP behaviour --------------------------------------------------------
 HTTP_TIMEOUT = float(os.getenv("INTELLIFI_HTTP_TIMEOUT", "30"))
