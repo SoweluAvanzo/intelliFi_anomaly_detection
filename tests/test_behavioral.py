@@ -1,10 +1,12 @@
 """Behavioural tests: estimators against textbook formulas, the classification rule on boundary cases, the two
 extractions on hand-made fills, and the position replay, decision panel, event table and round bets against
-slow reference implementations written from their definitions, on a small synthetic record."""
+slow reference implementations written from their definitions, on a small synthetic record. The cost tests
+are checked the same way: against plain loops and least squares on explicit columns."""
 import json
 import math
 import os
 import shutil
+from itertools import pairwise
 from pathlib import Path
 
 import duckdb
@@ -16,6 +18,8 @@ from intellifi.behavioral import (
     AMOUNT_DECIMALS,
     PRICE_DECIMALS,
     classify,
+    cost,
+    counterparty,
     events,
     panel,
     pipeline,
@@ -23,6 +27,7 @@ from intellifi.behavioral import (
     records,
     rounds,
     signals,
+    size,
 )
 from intellifi.behavioral import estimators as est
 
@@ -1567,3 +1572,1419 @@ def test_two_way_panel_rows_take_the_band_after_rounding(tmp_path):
     p = panel.twoway_rows(tmp_path / "panel.parquet", tmp_path / "acct.parquet", tmp_path / "mkid.parquet")
     # both edge prices are inside; a position at break-even and a price outside the band are not
     assert sorted(zip(p.wid, p.mid, strict=True)) == [(0, 0), (0, 1)]
+
+
+# ----------------------------------------------------------------------------------- what the patterns cost
+def _weighted_sandwich(Xf, w, e, cl):
+    """Covariance of weighted least squares on the full design `Xf`, clustered by `cl`, factor G/(G-1)."""
+    bread = np.linalg.inv(Xf.T @ (Xf * w[:, None]))
+    meat = np.zeros((Xf.shape[1],) * 2)
+    for g in np.unique(cl):
+        sc = Xf[cl == g].T @ (w * e)[cl == g]
+        meat += np.outer(sc, sc)
+    G = len(np.unique(cl))
+    return bread @ meat @ bread * G / (G - 1)
+
+
+def test_wls_is_fe_ols_without_weights_and_weighted_least_squares_with_them():
+    y, X, _, c1, c2 = _toy()
+    a, b = est.fe_ols(y, X, cl=c1, cl2=c2), est.wls(y, X, cl=c1, cl2=c2)
+    assert list(b["coef"].values()) == pytest.approx(list(a["coef"].values()), abs=1e-12)
+    assert list(b["se"].values()) == pytest.approx(list(a["se"].values()), rel=1e-10)
+    w = np.random.default_rng(3).uniform(0.2, 5, len(y))
+    r = est.wls(y, X, w=w, cl=c1, cl2=c2)
+    Xf = np.column_stack([X, np.ones(len(y))])
+    root = np.sqrt(w)
+    full = np.linalg.lstsq(Xf * root[:, None], y * root, rcond=None)[0]      # rows scaled by the root weight
+    assert list(r["coef"].values()) == pytest.approx(full[:2], abs=1e-10)
+    e = y - Xf @ full
+    V = (_weighted_sandwich(Xf, w, e, c1) + _weighted_sandwich(Xf, w, e, c2)
+         - _weighted_sandwich(Xf, w, e, c1 * 1000 + c2))
+    assert list(r["se"].values()) == pytest.approx(np.sqrt(np.diag(V))[:2], rel=1e-9)
+    assert r["ymean"] == pytest.approx(np.average(y, weights=w)) and r["n"] == len(y)
+    # a row without a weight, with a weight of zero or with a missing value is left out
+    w2, y2 = w.copy(), y.copy()
+    w2[0], w2[1], y2[2] = 0.0, np.nan, np.nan
+    r2 = est.wls(y2, X, w=w2, cl=c1, cl2=c2)
+    r3 = est.wls(y[3:], X[3:], w=w[3:], cl=c1[3:], cl2=c2[3:])
+    assert r2["n"] == len(y) - 3 and r2["coef"] == pytest.approx(r3["coef"]) and r2["se"] == pytest.approx(r3["se"])
+
+
+def test_mean_se_is_the_regression_on_a_constant():
+    y, _, _, c1, c2 = _toy()
+    one = np.ones((len(y), 1))
+    for w in (None, np.random.default_rng(5).uniform(0.2, 5, len(y))):
+        ww = np.ones(len(y)) if w is None else w
+        m, se, n = est.mean_se(y, c1, c2, w=w)
+        assert m == pytest.approx(np.average(y, weights=ww)) and n == len(y)
+        e = y - m
+        V = (_weighted_sandwich(one, ww, e, c1) + _weighted_sandwich(one, ww, e, c2)
+             - _weighted_sandwich(one, ww, e, c1 * 1000 + c2))
+        assert se == pytest.approx(math.sqrt(V[0, 0]), rel=1e-9)
+        m1, se1, _ = est.mean_se(y, c1, w=w)
+        assert se1 == pytest.approx(math.sqrt(_weighted_sandwich(one, ww, y - m1, c1)[0, 0]), rel=1e-9)
+    # the difference between two group means and its error are those of the regression on a dummy variable
+    x = (np.arange(len(y)) % 3 == 0)
+    r = est.fe_ols(y, x.astype(float), cl=c1)
+    assert r["coef"]["x0"] == pytest.approx(est.mean_se(y[x])[0] - est.mean_se(y[~x])[0])
+    y2 = y.copy()
+    y2[:4] = np.nan
+    assert est.mean_se(y2, c1)[2] == len(y) - 4 and est.mean_se(np.array([np.nan]))[2] == 0
+
+
+def test_window_sums_against_a_plain_loop():
+    rng = np.random.default_rng(8)
+    n = 400
+    wid = np.sort(rng.integers(0, 12, n))
+    t0 = rng.integers(1_700_000_000, 1_700_000_000 + 40 * DAY, n)
+    o = np.lexsort((t0, wid))
+    wid, t0 = wid[o], t0[o]
+    t0[5] = t0[4] if wid[5] == wid[4] else t0[5]              # two bets of an account in the same second
+    lo = t0 + rng.integers(-3 * DAY, 3 * DAY, n)
+    hi = lo + rng.integers(1, 9 * DAY, n)
+    v = rng.normal(size=n)
+    got = cost.window_sums(wid, t0, lo, hi, {"v": v})
+    for i in range(n):
+        j = (wid == wid[i]) & (t0 > lo[i]) & (t0 <= hi[i])
+        j[i] = False                                           # never the bet itself
+        assert got["n"][i] == j.sum() and got["v"][i] == pytest.approx(v[j].sum(), abs=1e-9)
+    assert (got["n"] > 0).mean() > 0.5
+    with pytest.raises(AssertionError, match="sorted"):
+        cost.window_sums(wid[::-1], t0[::-1], lo, hi, {})
+
+
+def _reference_later_bets(ev):
+    """Per settled bet, by a loop: number, stake, winnings and fee of the account's other settled bets placed
+    in the seven days after it settled; number, stake and fee of those placed in the seven days before it;
+    number and winnings of those that settled in the seven days before it was placed."""
+    out = []
+    stake = np.exp(ev.ls.to_numpy(float))
+    won = stake * (ev.W.to_numpy(float) - ev.c_tok.to_numpy(float)) / ev.c_tok.to_numpy(float)
+    fee = ev.fee.to_numpy()
+    wid, t0, tau = ev.wid.to_numpy(), ev.t0.to_numpy(), ev.tau.to_numpy()
+    for i in range(len(ev)):
+        mine = wid == wid[i]
+        mine[i] = False
+        post = mine & (t0 > tau[i]) & (t0 <= tau[i] + 7 * DAY)
+        ent = mine & (t0 > t0[i] - 7 * DAY) & (t0 <= t0[i])
+        done = mine & (tau > t0[i] - 7 * DAY) & (tau < t0[i])
+        out.append((post.sum(), stake[post].sum(), won[post].sum(), fee[post].sum(),
+                    (stake * ev.feemk.to_numpy())[post].sum(), ent.sum(), stake[ent].sum(), fee[ent].sum(),
+                    done.sum(), won[done].sum()))
+    return pd.DataFrame(out, columns=["n7", "s7", "g7", "f7", "sf7", "n_e", "s_e", "f_e", "n_s", "g_s"],
+                        index=ev.index).assign(stake=stake, gross=won)
+
+
+def _events_with_fees(rec, tmp_path):
+    """The event table of the synthetic record in time order, and a fee table for every third of its bets."""
+    ev = _events64(rec["c"] / "ev2.parquet").sort_values(["wid", "t0", "mid"]).reset_index(drop=True)
+    k = ev.wid.to_numpy() * 7 + ev.mid.to_numpy()
+    stake = np.exp(ev.ls.to_numpy())
+    own = stake * np.where(k % 2 == 0, 0.5, 4.0)                # own orders for half the stake, or four times
+    fee = pd.DataFrame({"wid": ev.wid, "mid": ev.mid, "fee": 0.01 * own, "usd": own})[k % 3 == 0]
+    _write(fee, tmp_path / "fee_bets.parquet")
+    # the fee of the own orders, scaled to the stake when they add up to more than it
+    ev["fee"] = np.where(k % 3 == 0, 0.01 * own * np.minimum(1, stake / own), 0.0)
+    assert ((k % 3 == 0) & (k % 2 == 1)).any() and ((k % 3 == 0) & (k % 2 == 0)).any()
+    ev["feemk"] = ev.mid % 4 == 0
+    fmk = rec["mkid"].assign(n_fee=lambda t: (t.mid % 4 == 0).astype(int) * 3)[["cid", "n_fee"]]
+    _write(fmk, tmp_path / "fee_mk.parquet")
+    return ev
+
+
+def test_later_bets_against_a_plain_loop(rec, tmp_path):
+    ev = _events_with_fees(rec, tmp_path)
+    got, ref = cost.later_bets(ev), _reference_later_bets(ev)
+    assert (ref.n7 > 0).mean() > 0.3 and (ref.n_e > 0).mean() > 0.3 and ref.f7.sum() > 0 < ref.sf7.sum()
+    assert ref.f_e.sum() > 0 and (ref.n_s > 0).mean() > 0.2 and (ref.g_s != 0).mean() > 0.2
+    for col in ref.columns:
+        assert got[col].to_numpy() == pytest.approx(ref[col].to_numpy(), rel=1e-9, abs=1e-7), col
+    # the settled bets are a part of the bets counted in the event table
+    assert (got.n7 <= ev.n_post7).all() and (got.n7 < ev.n_post7).any()
+
+
+def test_volume_estimates_against_plain_least_squares(rec, tmp_path, monkeypatch):
+    ev = _events_with_fees(rec, tmp_path)
+    assert cost.MIN_EVENTS > len(ev)                          # at the real sizes nothing is estimated
+    monkeypatch.setattr(cost, "MIN_EVENTS", SMALL)
+    res = cost.volume_tests(f"{rec['c']}/ev2.parquet", tmp_path / "vol.json",
+                            fees=tmp_path / "fee_bets.parquet", fee_mk=tmp_path / "fee_mk.parquet",
+                            mkid=rec["dir"] / "mkid.parquet")
+    assert json.loads((tmp_path / "vol.json").read_text())["events"] == res["events"] == (~ev.updown).sum()
+    ev = pd.concat([ev, _reference_later_bets(ev)], axis=1)
+    checked = 0
+    for name, ci in cost.EVENT_GROUPS:
+        every = ev[ev.clsc == ci]
+        e = every[~every.updown]
+        if len(e) < SMALL:
+            assert name not in res["groups"]
+            continue
+        g = res["groups"][name]
+        assert (g["events"], g["accounts"]) == (len(e), e.wid.nunique())
+        ab = g["all_bets"]
+        assert _same([ab["bets"], ab["staked"], ab["won"], ab["fee"]],
+                     [len(every), every.stake.sum(), every.gross.sum(), every.fee.sum()])
+        lt = g["later"]
+        assert _same([lt["return_on_stake"], lt["fee_on_stake"], lt["share_staked_in_fee_markets"]],
+                     [e.g7.sum() / e.s7.sum(), e.f7.sum() / e.s7.sum(), e.sf7.sum() / e.s7.sum()])
+        assert _same(lt["return_on_stake_after_a_win"], e.g7[e.W == 1].sum() / e.s7[e.W == 1].sum())
+        assert _same(lt["share_of_all_later_bets"], e.n7.sum() / e.n_post7.sum())
+
+        def w(y, cols, e=e):
+            return _first_coef(y, cols(e), e.wid, e.mid)
+
+        def both(d):
+            return _base(d) + _skill(d)
+
+        def timed(d):
+            gap = (d.tau - d.t0).to_numpy()
+            edges = [3600, 6 * 3600, DAY, 3 * DAY, 7 * DAY, 30 * DAY, np.inf]
+            return _base(d) + [(gap >= lo) & (gap < hi) for lo, hi in pairwise(edges)]
+
+        eff = g["effect"]
+        for lab, y, before in (("later settled bets, number", e.n7, e.n_e),
+                               ("log(1 + dollars staked)", np.log1p(e.s7), np.log1p(e.s_e)),
+                               ("dollars staked on them", e.s7, e.s_e),
+                               ("fee on them, dollars", e.f7, e.f_e)):
+            assert _same(eff[lab]["after"], w(y, both)), (name, lab)
+            assert _same(eff[lab]["before_the_bet"], w(before, both)), (name, lab)
+            assert _same(eff[lab]["difference"], w(y - before, _base)), (name, lab)
+            assert _same(eff[lab]["difference_given_time_to_settle"], w(y - before, timed)), (name, lab)
+            checked += 4
+            if lab.startswith("log") or "number" in lab:
+                assert "difference_clipped" not in eff[lab]
+            else:
+                lo, hi = np.quantile(y - before, [1 - cost.WINSOR, cost.WINSOR])
+                assert _same(eff[lab]["difference_clipped"], w((y - before).clip(lo, hi), _base)), (name, lab)
+        # the winnings: after the settlement, and those of the bets settled before the bet was placed
+        for lab, y in (("dollars won on them, before the fee", e.g7),
+                       ("dollars won on them, after the fee", e.g7 - e.f7)):
+            assert set(eff[lab]) == {"after", "after_clipped"}
+            assert _same(eff[lab]["after"], w(y, both)), (name, lab)
+            lo, hi = np.quantile(y, [1 - cost.WINSOR, cost.WINSOR])
+            assert _same(eff[lab]["after_clipped"], w(y.clip(lo, hi), both)), (name, lab)
+            checked += 2
+        lab = "dollars won on the bets settled in the 7 days before the bet"
+        assert _same(eff[lab]["estimate"], w(e.g_s, both)), name
+        lo, hi = np.quantile(e.g_s, [1 - cost.WINSOR, cost.WINSOR])
+        assert _same(eff[lab]["estimate_clipped"], w(e.g_s.clip(lo, hi), both)), name
+        checked += 1
+        assert _same(g["implied"]["times_return_after_fee"],
+                     eff["dollars staked on them"]["difference"][0] * (e.g7.sum() - e.f7.sum()) / e.s7.sum())
+    assert checked >= 14
+    # without a fee table the fee is zero and the rest is unchanged
+    bare = cost.volume_tests(f"{rec['c']}/ev2.parquet", tmp_path / "vol0.json")
+    for name, g in res["groups"].items():
+        b = bare["groups"][name]
+        assert b["all_bets"]["fee"] == 0 and b["later"]["share_staked_in_fee_markets"] == 0
+        assert b["effect"]["dollars staked on them"] == g["effect"]["dollars staked on them"]
+        assert b["effect"]["fee on them, dollars"]["difference"][0] == 0
+
+
+def test_order_fees_on_a_hand_made_tape(tmp_path):
+    tape, d = tmp_path / "tape", tmp_path / "rec"
+    t0 = pd.Timestamp("2026-05-01", tz="UTC")
+    ts0 = int(t0.timestamp())
+    cols = ["exchange", "block_number", "ts_utc", "evt_index", "event", "maker", "taker", "side", "token_id",
+            "usdc", "shares", "price", "fee_raw", "is_taker_order"]
+
+    def row(blk, evt, maker, side, tok, shares, price, fee, sec=0, ex="v2_a", taker_order=True):
+        return (ex, blk, t0 + pd.Timedelta(seconds=sec), evt, "OrderFilled", maker, "0xEX", side, tok,
+                shares * price, shares, price, round(fee * 1e6), taker_order)
+
+    first = [
+        row(100, 9, "0xTA", "SELL", "A0", 15, 0.40, 0.09),               # sells the first outcome: -1 at 0.40
+        row(101, 3, "0xTA", "BUY", "A1", 5, 0.55, 0.05, sec=5),          # buys the second: -1 at 0.45
+        row(102, 1, "0xTA", "BUY", "A0", 4, 0.50, 0.02, sec=9),          # the other direction, same day
+        row(102, 2, "0xTA", "SELL", "A0", 4, 0.50, 0.07, ex="other"),    # another contract
+        row(102, 3, "0xTA", "SELL", "A0", 4, 0.50, 0.07, taker_order=False),   # a resting order's row
+        row(102, 4, "0xZZ", "SELL", "A0", 4, 0.50, 0.07),                # an account outside the record
+        row(102, 5, "0xTA", "SELL", "N0", 4, 0.50, 0.07),                # a market outside the record
+        row(103, 1, "0xTA", "SELL", "A0", 2, 0.30, 0.01, sec=2 * 3600)]  # after the first hour of the bet
+    second = [first[0],                                                  # the same log entry, stored again
+              row(100_150, 1, "0xTB", "BUY", "A0", 8, 0.30, 0.03, sec=DAY + 60),
+              row(100_151, 1, "0xTB", "SELL", "A0", 8, 0.35, 0.04, sec=2 * DAY)]    # a day not asked for
+    for name, rows in (("blocks=100-199", first), ("blocks=100-100199", second)):
+        (tape / name).mkdir(parents=True)
+        _write(pd.DataFrame(rows, columns=cols), tape / name / "part.parquet")
+    _write(pd.DataFrame({"condition_id": ["cA", "cN"], "neg_risk": [False, True],
+                         "outcome_slot_count": [2, 2], "token0": ["A0", "N0"], "token1": ["A1", "N1"]}),
+           tmp_path / "cond.parquet")
+    (d / "c00").mkdir(parents=True)
+    _write(pd.DataFrame({"cid": ["cA"], "mid": np.array([0], np.int32)}), d / "mkid.parquet")
+    _write(pd.DataFrame({"cid": ["cA"], "status": ["resolved"], "win_lab": ["A"], "lab1": ["A"],
+                         "lab2": ["B"]}), d / "mk.parquet")
+    _write(pd.DataFrame({"wallet": ["0xta", "0xtb"], "wid": np.array([1, 2], np.int32)}),
+           d / "c00" / "acct.parquet")
+    day = ts0 // DAY
+    _write(pd.DataFrame({"wid": np.array([1, 2, 2], np.int32), "cid": ["cA"] * 3,
+                         "d": np.array([day, day + 1, day + 2], np.int32),
+                         "sold_tk": np.array([1, 0, 0], np.int8), "add_tk": np.array([0, 1, 0], np.int8)}),
+           d / "c00" / "panel.parquet")
+    # account 1 bet on the second outcome, which lost; account 2 is unclassified and is not asked for
+    _write(pd.DataFrame({"wid": np.array([1, 2], np.int32), "mid": np.array([0, 0], np.int32),
+                         "t0": [ts0, ts0 + DAY], "W": np.array([0, 1], np.float32),
+                         "clsc": np.array([0, 3], np.int8)}), d / "c00" / "ev2.parquet")
+    res = cost.order_fees(tape, tmp_path / "cond.parquet", d)
+    assert res == {"fee_days": 3, "asked_days": 2, "fee_bets": 1, "asked_bets": 1}
+    fd = {(r.wid, r.d - day, r.sgn): (r.n, round(r.sh, 9), round(r.usd, 9), round(r.fee, 9), round(r.pe, 9))
+          for r in _read(d / "fee_days.parquet").itertuples()}
+    assert fd == {(1, 0, -1): (3, 22.0, 9.35, 0.15, round((15 * 0.40 + 5 * 0.45 + 2 * 0.30) / 22, 9)),
+                  (1, 0, 1): (1, 4.0, 2.0, 0.02, 0.5),
+                  (2, 1, 1): (1, 8.0, 2.4, 0.03, 0.3)}
+    fb = _read(d / "fee_bets.parquet")
+    assert fb.to_dict("records") == [{"wid": 1, "mid": 0, "n": 2, "sh": 20.0,
+                                      "usd": pytest.approx(8.75), "fee": pytest.approx(0.14)}]
+    assert not (d / "_spill_fees").exists()
+
+
+def _panel64(rec):
+    """Panel rows of the synthetic record as the cost tests take them: the band of the main tests, the class
+    of the account, and the returns computed from their definitions, row by row."""
+    p = _read(rec["c"] / "panel.parquet").merge(rec["acct"][["wid", "cls"]], on="wid").merge(rec["mkid"], on="cid")
+    p = p[(p.p_prev.round(PRICE_DECIMALS).between(0.10, 0.90)) & ((p.side * (p.p_prev - p.avgc)).abs() > 1e-9)]
+    p = p[p.cls.isin(cost.PANEL_CLASSES)].reset_index(drop=True)
+    long = p.side > 0
+    p["gain"] = (np.round(p.side * (p.p_prev - p.avgc), PRICE_DECIMALS) > 0).astype(float)
+    p["ctok"] = np.where(long, p.p_close, 1 - p.p_close)
+    p["wtok"] = np.where(long, p.payoff1, 1 - p.payoff1)
+    p["r"] = p.wtok - p.ctok
+    pxd = {c: g.sort_values("d")[["d", "p"]].to_numpy() for c, g in rec["px"].groupby("cid")}
+    later = []
+    for r in p.itertuples():
+        v = pxd[r.cid][pxd[r.cid][:, 0] <= r.d + cost.HORIZON][-1][1]     # the last price seven days on
+        if not pd.isna(r.payoff1) and r.d + cost.HORIZON > r.d_end:
+            v = r.payoff1                                                 # the market has ended by then
+        later.append(v if r.side > 0 else 1 - v)
+    p["r7"] = np.array(later) - p.ctok
+    p["stok"] = np.where(p.sold_tk == 1, np.where(long, p.sell_pe, 1 - p.sell_pe), np.nan)
+    p["atok"] = np.where(p.add_tk == 1, np.where(long, p.add_pe, 1 - p.add_pe), np.nan)
+    p["sale_day"] = p.groupby(["wid", "d"]).sold_tk.transform("max") == 1
+    return p
+
+
+def test_cost_of_the_panel_against_plain_arithmetic(rec, tmp_path, monkeypatch):
+    d, c = rec["dir"], rec["c"]
+    p = _panel64(rec)
+    assert cost.MIN_ROWS > SMALL and p.payoff1.isna().any() and (p.r7 != p.r).any()
+    for name, v in (("MIN_ROWS", SMALL), ("MIN_AT_RISK", 2), ("MIN_ACCOUNTS", 3)):
+        monkeypatch.setattr(cost, name, v)
+    args = (f"{d}/c*/panel.parquet", f"{d}/c*/acct.parquet", d / "mkid.parquet", d / "px.parquet")
+    # a fee table: one cent per share on own orders that raise the exposure to the first outcome, two cents
+    # on those that lower it, and none recorded for the orders of one account
+    own = rec["rows"][rec["rows"].rl == "T"].merge(rec["acct"][["wallet", "wid"]], on="wallet")
+    own["sgn"] = np.where(own.typ == "R", -own.side, own.side).astype(int)
+    own["d"] = (own.ts // DAY).astype(np.int32)
+    fee = own.groupby(["wid", "cid", "d", "sgn"]).qty.sum().rename("sh").reset_index()
+    fee["fee"] = fee.sh * np.where(fee.sgn > 0, 0.01, 0.02)
+    silent = int(p.wid[p.sold_tk == 1].iloc[0])
+    _write(fee[fee.wid != silent], tmp_path / "fee_days.parquet")
+    p["fee_sell"] = np.where((p.sold_tk == 1) & (p.wid != silent), np.where(p.side > 0, 0.02, 0.01), np.nan)
+    p["fee_add"] = np.where((p.add_tk == 1) & (p.wid != silent), np.where(p.side > 0, 0.01, 0.02), np.nan)
+    assert p.fee_sell.nunique() == 2 == p.fee_add.nunique()
+    res = cost.panel_tests(*args, tmp_path / "cost.json", ev_glob=f"{c}/ev2.parquet",
+                           fees=tmp_path / "fee_days.parquet")
+    assert json.loads((tmp_path / "cost.json").read_text())["rows"] == res["rows"] == len(p)
+    bare = cost.panel_tests(*args, tmp_path / "cost0.json")
+    assert not bare["fees"] and res["fees"] and bare["drift"] == res["drift"]
+    monkeypatch.setattr(panel, "MIN_ROWS_AFTER", SMALL)
+    main = panel.tests(*args[:3], tmp_path / "h12.json")
+    checked = split_checked = 0
+    for cls in cost.PANEL_CLASSES:
+        q = p[(p.cls == cls) & p.payoff1.notna()]
+        if len(q) < SMALL:
+            assert cls not in res["drift"]
+            continue
+        # 1. positions in gain against positions in loss
+        dr = res["drift"][cls]
+        assert dr["n"] == len(q) and dr["gain_share"] == pytest.approx(q.gain.mean())
+        for key, y in (("to resolution, cents", q.r), (f"next {cost.HORIZON} days, cents", q.r7)):
+            g = dr[key]
+            for st, m in (("gain", q.gain == 1), ("loss", q.gain == 0)):
+                if m.sum() >= SMALL:
+                    assert g[st]["b"] == pytest.approx(y[m].mean()) and g[st]["n"] == m.sum()
+            if g["diff"]:
+                assert _same([g["diff"]["b"], g["diff"]["se"]], _first_coef(y, [q.gain], q.mid, q.wid))
+                checked += 1
+        # the seven-day return on every position-day, with or without a winner
+        full = p[p.cls == cls]
+        g = dr[f"next {cost.HORIZON} days, cents, markets with or without a winner"]
+        assert g["n"] == len(full) >= len(q)
+        if g["diff"]:
+            assert _same([g["diff"]["b"], g["diff"]["se"]], _first_coef(full.r7, [full.gain], full.mid, full.wid))
+        # the same difference among positions of the same price: one dummy variable per ten cents
+        price = q.ctok.round(PRICE_DECIMALS).to_numpy()
+        tens = [(price > lo) & (price <= lo + 0.1) for lo in np.round(np.arange(0.1, 1.0, 0.1), 1)]
+        g = dr["to resolution, cents"]["diff_same_price"]
+        if g:
+            assert _same([g["b"], g["se"]], _first_coef(q.r, [q.gain, *tens], q.mid, q.wid))
+            checked += 1
+        und = q[q.ctok.round(PRICE_DECIMALS).between(*cost.BAND)]
+        g = dr["to resolution, percent of the price"]
+        if g["diff"]:
+            assert _same([g["diff"]["b"], g["diff"]["se"]],
+                         _first_coef(und.r / und.ctok, [und.gain], und.mid, und.wid))
+            assert g["diff"]["n"] == len(und) < len(q)
+            checked += 1
+        # 1c. the four groups on days with a sale by own order are the comparison of the main tests
+        sd = q[q.sale_day]
+        four = res["sale_days"][cls]["cents"]
+        for a_, b_ in cost.PAIRS:
+            k = f"{a_}|{b_}"
+            if k in main["after"].get(cls, {}):
+                assert _same(four[k], main["after"][cls][k])
+                checked += 1
+        ws = sd[(sd.gain == 1) & (sd.sold_tk == 1)]
+        if len(ws) >= SMALL:
+            assert four["means"]["winner sold"][0] == pytest.approx(ws.r.mean())
+            assert res["sale_days"][cls]["price"]["winner sold"] == pytest.approx(ws.ctok.mean())
+        # 2. the price of the account's own orders against the close and the payoff
+        every = p[p.cls == cls]
+        for key, px, sign, st in (("sales", "stok", 1, "gain"), ("additions", "atok", -1, "loss")):
+            s = every[every[px].notna()]
+            e = res[key][cls]
+            assert e["n"] == len(s) and e["price"] == pytest.approx(s[px].mean(), rel=1e-6)
+            if len(s) >= SMALL:
+                assert e["all"]["close"][0] == pytest.approx((sign * (s.ctok - s[px])).mean(), abs=1e-7)
+                done = s[s.payoff1.notna()]
+                if len(done) >= SMALL:
+                    assert e["all"]["resolution"][0] == pytest.approx((done.wtok - done[px]).mean(), abs=1e-7)
+                    assert e["all"]["resolution"][2] == len(done)
+                    checked += 1
+                fcol = "fee_sell" if key == "sales" else "fee_add"
+                paid = s[s[fcol].notna()]
+                assert e["fee_found"] == pytest.approx(len(paid) / len(s))
+                if len(paid) >= SMALL:
+                    assert e["all"]["fee"][0] == pytest.approx(paid[fcol].mean()) and e["all"]["fee"][2] == len(paid)
+                    both = paid[paid.payoff1.notna()]
+                    if len(both) >= SMALL:
+                        assert e["all"]["resolution with the fee"][0] == pytest.approx(
+                            (both.wtok - both[px] + sign * both[fcol]).mean(), abs=1e-7)
+                        checked += 1
+                assert "fee" not in bare[key][cls]["all"] and bare[key][cls]["fee_found"] == 0
+        # 4. the account's own proportion of gains realised minus its proportion of losses realised
+        if cls in res["accounts"]:
+            on = every[every.sale_day]
+            a = on.groupby("wid").apply(
+                lambda t: pd.Series({"PG": (t.gain == 1).sum(), "PL": (t.gain == 0).sum(),
+                                     "RG": ((t.gain == 1) & (t.sold_tk == 1)).sum(),
+                                     "RL": ((t.gain == 0) & (t.sold_tk == 1)).sum()}), include_groups=False)
+            a = a[(a.PG >= 2) & (a.PL >= 2)]
+            own = a.RG / a.PG - a.RL / a.PL
+            acc = res["accounts"][cls]
+            assert acc["accounts"] == len(own)
+            if len(own) >= 3:
+                assert acc["mean"] == pytest.approx(own.mean()) and acc["median"] == pytest.approx(own.median())
+                sizes = [t["accounts"] for t in acc["thirds"].values()]
+                assert sum(sizes) == len(own) and max(sizes) - min(sizes) <= 1
+                assert acc["thirds"]["lowest third"]["measure"] <= acc["thirds"]["highest third"]["measure"]
+                checked += 1
+            # the measure from one half of the days, the returns from the other half
+            for nm, parity in (("measure on even days, returns on odd days", 0),
+                               ("measure on odd days, returns on even days", 1)):
+                half = on[on.d % 2 == parity]
+                a = pd.DataFrame({"PG": half.gain == 1, "PL": half.gain == 0,
+                                  "RG": (half.gain == 1) & (half.sold_tk == 1),
+                                  "RL": (half.gain == 0) & (half.sold_tk == 1)}).groupby(half.wid).sum()
+                a = a[(a.PG >= 2) & (a.PL >= 2)]
+                own_h = (a.RG / a.PG - a.RL / a.PL).sort_index()
+                sp = acc["split"][nm]
+                assert sp["accounts"] == len(own_h)
+                if len(own_h) < 3:
+                    assert set(sp) == {"accounts"}
+                    continue
+                rank = own_h.rank(method="first")
+                third = ((rank - 1) * 3 // len(rank)).clip(upper=2)
+                rest = q[(q.d % 2 != parity) & q.wid.isin(own_h.index)]
+                if "positions_on_measure" in sp:
+                    want = _first_coef(rest.r, [rest.wid.map(own_h)], rest.mid, rest.wid)
+                    assert _same(sp["positions_on_measure"][:2], [v * 0.1 for v in want]), (cls, nm)
+                    assert sp["positions_on_measure"][2] == len(rest)
+                    split_checked += 1
+                e = on[(on.d % 2 != parity) & on.payoff1.notna() & on.wid.isin(own_h.index)]
+                e = e[((e.gain == 1) & (e.sold_tk == 1)) | ((e.gain == 0) & (e.sold_tk == 0))]
+                e = e[e.wid.map(third) != 1]
+                if "highest_minus_lowest" in sp:
+                    ws, top = (e.gain == 1).astype(float), (e.wid.map(third) == 2).astype(float)
+                    full = _first_coef(e.r, [ws * top, ws, top], e.mid, e.wid)
+                    assert _same(sp["highest_minus_lowest"][:2], full), (cls, nm)
+                    assert sp["highest_minus_lowest"][2] == len(e)
+                    split_checked += 1
+    assert checked >= 8, checked
+    assert split_checked >= 2, split_checked
+
+
+def test_thirds_split_accounts_evenly_and_in_order():
+    x = pd.Series([0.5, 0.1, 0.1, 0.9, 0.3, 0.1, 0.7], index=[7, 3, 9, 1, 4, 2, 8])
+    t = cost._thirds(x)
+    assert sorted(t.value_counts().tolist()) == [2, 2, 3]
+    assert x[t == 0].max() <= x[t == 1].min() <= x[t == 1].max() <= x[t == 2].min()
+    assert t[2] == 0 and t[3] == 0 and t[9] == 0                # equal values: the lower account ids first
+
+
+def test_round_cost_against_the_round_tests(rec, tmp_path, monkeypatch):
+    monkeypatch.setattr(rounds, "MIN_BETS", SMALL)
+    for name, v in (("MIN_ROWS", SMALL), ("MIN_ROUND_BETS", 3), ("MIN_ACCOUNTS", 3)):
+        monkeypatch.setattr(cost, name, v)
+    # some bets at prices outside the band in which a return in percent of the price is taken
+    b = _read(rec["c"] / "bets.parquet")
+    b["c_tok"] = np.where(np.arange(len(b)) % 7 == 0, np.float32(0.03),
+                          np.where(np.arange(len(b)) % 11 == 0, np.float32(0.97), b.c_tok)).astype(np.float32)
+    _write(b, tmp_path / "bets.parquet")
+    h5 = rounds.tests(tmp_path / "bets.parquet", rec["dir"] / "rounds.parquet", tmp_path / "h5.json")
+    res = cost.round_tests(tmp_path / "bets.parquet", tmp_path / "cr.json")
+    won = np.where(b.side > 0, b.up, 1 - b.up).astype(float)
+    paid = b.c_tok.astype(float).round(AMOUNT_DECIMALS)
+    b["ret"] = (won.astype(np.float32) - b.c_tok.to_numpy(np.float32)).astype(float)
+    b["rr"] = np.where(paid.between(*cost.BAND), (won - paid) / paid, np.nan)
+    assert 0.1 < b.rr.isna().mean() < 0.4
+    b["against"] = np.sign(b.streak) != b.side
+    checked = 0
+    for ci, name in ((0, "human"), (1, "automated"), (2, "occasional")):
+        d = b[b.clsc == ci]
+        if len(d) < SMALL:
+            assert name not in res["classes"]
+            continue
+        g = res["classes"][name]
+        assert _same(g["against_minus_with"], h5["ret"][name][:2])
+        ok = d[d.rr.notna()]
+        assert _same(g["against_minus_with_percent"], _first_coef(ok.rr, [ok.against], ok.rnd, ok.wid))
+        assert g["mean_return"][0] == pytest.approx(d.ret.mean()) and g["price"] == pytest.approx(d.c_tok.mean())
+        assert g["mean_return_percent"][0] == pytest.approx(ok.rr.mean())
+        a = d.groupby("wid").agg(share=("against", lambda x: 1 - x.mean()), n=("ret", "size"))
+        a = a[a.n >= 3]
+        assert g["own_measure"]["accounts"] == len(a)
+        if len(a) >= 3:
+            dd = d[d.wid.isin(a.index)]
+            want = _first_coef(dd.ret, [dd.wid.map(a.share)], dd.rnd, dd.wid)
+            assert _same(g["own_measure"]["return_per_10_points"][:2], [v * 0.1 for v in want])
+            checked += 1
+        checked += 2
+    assert checked >= 5
+
+
+def test_cost_tests_are_in_the_plan_with_the_fee_tables_they_can_use(tmp_path):
+    v1 = {j.name: j for j in pipeline.test_jobs(pipeline.Record(tmp_path, "v1"))}
+    v2 = {j.name: j for j in pipeline.test_jobs(pipeline.Record(tmp_path, "v2"))}
+    for plan in (v1, v2):
+        assert {"cost_panel", "cost_events", "cost_rounds"} <= set(plan)
+        assert "--ev-glob" in plan["cost_panel"].args
+    assert "--fee-mk" in v1["cost_panel"].args and "--fee-mk" in v1["cost_events"].args
+    assert "--fees" not in v2["cost_panel"].args            # not built yet
+    (tmp_path / "fee_days.parquet").touch()
+    (tmp_path / "fee_bets.parquet").touch()
+    v2 = {j.name: j for j in pipeline.test_jobs(pipeline.Record(tmp_path, "v2"))}
+    assert tmp_path / "fee_days.parquet" in v2["cost_panel"].args
+    assert tmp_path / "fee_bets.parquet" in v2["cost_events"].args
+    v1 = {j.name: j for j in pipeline.test_jobs(pipeline.Record(tmp_path, "v1"))}
+    assert "--fees" not in v1["cost_panel"].args            # the first record has no fee in its sample
+    # the tests that read the event tables have their past-only controls built first
+    assert {v2[n].step for n in ("cost_panel", "cost_events")} <= set(pipeline.EVENT_STEPS)
+
+
+def test_size_and_party_tests_are_in_the_plan(tmp_path):
+    for kind in ("v1", "v2"):
+        plan = {j.name: j for j in pipeline.test_jobs(pipeline.Record(tmp_path, kind))}
+        assert {"size_panel", "size_events", "size_rounds"} <= set(plan) and "parties" not in plan
+        assert "--volume" not in plan["size_panel"].args
+        assert ("--fee-mk" in plan["size_panel"].args) == (kind == "v1")
+    # the tables of the two parties are used once they are there and have been checked
+    cp = tmp_path / "cp"
+    cp.mkdir()
+    (cp / "pairs.parquet").touch()
+    (cp / "volume.parquet").touch()
+    plan = {j.name: j for j in pipeline.test_jobs(pipeline.Record(tmp_path, "v1"))}
+    assert "parties" not in plan and cp / "volume.parquet" in plan["size_panel"].args
+    (cp / counterparty.CHECKED).write_text("{}")
+    for kind in ("v1", "v2"):
+        plan = {j.name: j for j in pipeline.test_jobs(pipeline.Record(tmp_path, kind))}
+        assert plan["parties"].args[0] == tmp_path and ("--fee-mk" in plan["parties"].args) == (kind == "v1")
+        steps = {plan[n].step for n in ("parties", "size_panel", "size_events")}
+        assert steps <= set(pipeline.EVENT_STEPS) and steps <= set(pipeline.CAPS)
+        assert plan["size_rounds"].step in pipeline.CAPS
+
+
+# ------------------------------------------------------------------------------- the two parties of a fill
+def _party_record(rec_dir, wallets, classes, fills, cids, mids, watch, certain=()):
+    """The stored tables that the extraction of the two parties reads: accounts (with their number of
+    fills), market ids, the account-day-markets of the decision panel, the accounts with certain automation."""
+    (rec_dir / "c00").mkdir(parents=True)
+    _write(pd.DataFrame({"wallet": wallets, "wid": np.arange(1, len(wallets) + 1), "cls": classes,
+                         "fills": fills}), rec_dir / "c00" / "acct.parquet")
+    _write(pd.DataFrame({"wid": list(certain)}, dtype="int64"), rec_dir / "sure_wid.parquet")
+    _write(pd.DataFrame({"cid": cids, "mid": mids}), rec_dir / "mkid.parquet")
+    _write(pd.DataFrame(watch, columns=["wid", "cid", "d", "sold_tk", "add_tk"]), rec_dir / "c00" / "panel.parquet")
+
+
+def _rows(path, keys):
+    t = _read(path).sort_values(keys).reset_index(drop=True)
+    return {tuple(int(v) for v in r[:len(keys)]): tuple(round(float(v), 9) for v in r[len(keys):])
+            for r in t.itertuples(index=False)}
+
+
+def test_parties_of_the_first_record_on_a_hand_made_archive(tmp_path):
+    arc = tmp_path / "arc" / "daily_aligned"
+    arc.mkdir(parents=True)
+    _archive_day(arc / "2026_03_01.parquet", [
+        ("0xH", "0xA", "c1", 1000, 0.40, 4.0, 0.40, "BUY", 1),      # H buys 10 of the first outcome from A
+        ("0xH", "0xB", "c1", 1000, 0.40, 8.0, 0.40, "BUY", 1),      # and 20 from B, whose automation is certain
+        ("0xA", "0xH", "c1", 2000, 0.70, 7.0, 0.30, "BUY", -1),     # A buys 10 of the second: H rests, +10 at 0.30
+        ("0xH", "0xH", "c1", 3000, 0.50, 5.0, 0.50, "BUY", 1)])     # a self-trade is not a usable fill
+    _archive_day(arc / "2026_03_02.parquet", [
+        ("0xH", "0xO", "c1", DAY + 5, 0.60, 12.0, 0.60, "SELL", -1),    # H sells 20 at 0.60 to O
+        ("0xG", "0xH", "c2", DAY + 9, 0.25, 5.0, 0.25, "SELL", -1),     # G sells 20 at 0.25, H's order rests
+        ("0xO", "0xA", "c2", DAY + 20, 0.50, 5.0, 0.50, "BUY", 1)])     # no hand-operated account: O buys 10 from A
+    rec = tmp_path / "rec"
+    wallets = ["0xh", "0xa", "0xb", "0xo", "0xg"]
+    classes = ["human", "automated", "automated", "occasional", "human"]
+    _party_record(rec, wallets, classes, [5, 3, 1, 2, 1],
+                  ["c1", "c2"], [7, 8], [(1, "c1", 1, 1, 0), (1, "c1", 0, 0, 0)], certain=[3])
+    res = counterparty.extract_v1(tmp_path / "arc", rec, threads=2)
+    assert res == {"fills": 6, "chunks": 1, "pairs": 6, "ledger": 6, "decisions": 1, "volume": 8}
+    cp = rec / "cp"
+    assert not (cp / "_pieces").exists() and not (cp / "_done").exists()
+    # the account that sent the order in the rows: fills, shares, dollars, net exposure bought, dollars paid
+    assert _rows(cp / "pairs.parquet", ["mid", "d", "tp", "mp"]) == {
+        (7, 0, 0, 1): (1, 10, 4, 10, 4), (7, 0, 0, 4): (1, 20, 8, 20, 8), (7, 0, 1, 0): (1, 10, 7, -10, -3),
+        (7, 1, 0, 2): (1, 20, 12, -20, -12), (8, 1, 0, 0): (1, 20, 5, -20, -5), (8, 1, 2, 1): (1, 10, 5, 10, 5)}
+    # the hand-operated accounts, from their own side: (account, market, day, resting, direction, other)
+    assert _rows(cp / "ledger.parquet", ["wid", "mid", "d", "resting", "sgn", "other"]) == {
+        (1, 7, 0, 0, 1, 1): (1, 10, 4, 4), (1, 7, 0, 0, 1, 4): (1, 20, 8, 8), (1, 7, 0, 1, 1, 1): (1, 10, 7, 3),
+        (1, 7, 1, 0, -1, 2): (1, 20, 12, 12), (1, 8, 1, 1, 1, 0): (1, 20, 5, 5),
+        (5, 8, 1, 0, -1, 0): (1, 20, 5, 5)}
+    # only the day on which the panel records a sale or an addition by own order
+    assert _rows(cp / "decisions.parquet", ["wid", "mid", "d", "sgn", "other"]) == {
+        (1, 7, 1, -1, 2): (1, 20, 12, 12)}
+    assert _rows(cp / "volume.parquet", ["wid", "resting"]) == {
+        (1, 0): (3, 50, 24), (1, 1): (2, 30, 12), (2, 0): (1, 10, 7), (2, 1): (2, 20, 9), (3, 1): (1, 20, 8),
+        (4, 0): (1, 10, 5), (4, 1): (1, 20, 12), (5, 0): (1, 20, 5)}
+    assert not (cp / counterparty.CHECKED).exists()
+    chk = counterparty.check(rec)
+    assert json.loads((cp / counterparty.CHECKED).read_text()) == chk
+    assert chk["fills"] == 6 and chk["fill_sides"] == 12 and chk["ledger_fill_sides"] == 6
+    assert chk["fill_sides_by_class"] == {"human": [6, 6], "automated": [4, 4], "occasional": [2, 2]}
+    # An account table that holds another number of fills for an account is not that of the record: one
+    # fill more for an account, and the fills of two accounts of a class exchanged (the class totals hold).
+    for name, fills in (("more", [5, 3, 1, 2, 2]), ("exchanged", [5, 1, 3, 2, 1])):
+        _party_record(tmp_path / name, wallets, classes, fills, ["c1", "c2"], [7, 8], [(1, "c1", 1, 1, 0)],
+                      certain=[3])
+        with pytest.raises(RuntimeError, match="do not reconcile"):
+            counterparty.check(tmp_path / name, cp)
+        assert not (cp / counterparty.CHECKED).exists()       # tables that do not reconcile are not used
+    # the pieces are joined only if they hold every fill once
+    again = tmp_path / "again"
+    for k in counterparty.PIECES:
+        (again / "_pieces" / k).mkdir(parents=True)
+        shutil.copy(cp / f"{k}.parquet", again / "_pieces" / k / "c0000.parquet")
+    with pytest.raises(RuntimeError, match="7 fills were read, the pair table holds 6"):
+        counterparty.consolidate(again, counterparty.PIECES, 7)
+    assert (again / "_pieces").exists()
+    assert counterparty.consolidate(again, counterparty.PIECES, 6) == {"pairs": 6, "ledger": 6, "decisions": 1,
+                                                                        "volume": 8}
+    assert not (again / "_pieces").exists()
+    assert _rows(again / "ledger.parquet", ["wid", "mid", "d", "resting", "sgn", "other"]) == _rows(
+        cp / "ledger.parquet", ["wid", "mid", "d", "resting", "sgn", "other"])
+    with pytest.raises(FileNotFoundError, match="no pieces"):
+        counterparty.consolidate(again, counterparty.PIECES, 6)
+    # a fill between accounts that the account tables do not hold stops the extraction
+    _party_record(tmp_path / "short", ["0xh", "0xa", "0xb", "0xo"], ["human", "automated", "automated", "occasional"],
+                  [5, 2, 1, 1], ["c1", "c2"], [7, 8], [(1, "c1", 1, 1, 0)])
+    with pytest.raises(RuntimeError, match="not the one the tables were built from"):
+        counterparty.extract_v1(tmp_path / "arc", tmp_path / "short", threads=2)
+    # an interrupted run resumes: the chunk that is marked as done is not read again
+    assert (tmp_path / "short" / "cp" / "_done").exists()
+    with pytest.raises(RuntimeError, match="the record changed"):
+        (tmp_path / "short" / "cp" / "_done" / "0000").write_text("5 0 2026_03_01.parquet 2026_03_01.parquet 1")
+        counterparty.extract_v1(tmp_path / "arc", tmp_path / "short", threads=2)
+
+
+def test_parties_of_the_second_record_on_a_hand_made_tape(tmp_path):
+    tape = tmp_path / "tape"
+    cols = ["exchange", "block_number", "ts_utc", "tx_hash", "evt_index", "event", "maker", "taker",
+            "side", "token_id", "usdc", "shares", "price", "is_taker_order", "fee_raw"]
+    t0 = pd.Timestamp("2026-05-01", tz="UTC")
+    d0 = int(t0.timestamp()) // DAY
+
+    def row(blk, evt, maker, taker, side, tok, shares, price, ex="v2_a", taker_order=False, sec=0, fee=0):
+        return (ex, blk, t0 + pd.Timedelta(seconds=sec), f"tx{blk}", evt, "OrderFilled", maker, taker, side,
+                tok, shares * price, shares, price, taker_order, fee)
+
+    first = [
+        row(100, 1, "0xMA", "0xTA", "BUY", "A0", 10, 0.40),           # the resting account buys the first outcome
+        row(100, 2, "0xMB", "0xTA", "SELL", "A1", 5, 0.60),           # it sells the second: +1 at 0.40
+        row(100, 9, "0xTA", "0xEX", "SELL", "A0", 15, 0.40, taker_order=True, fee=120_000),
+        row(101, 1, "0xMA", "0xTA", "BUY", "A1", 4, 0.30, sec=5),     # it buys the second: -1 at 0.70
+        row(101, 8, "0xTA", "0xEX", "BUY", "A0", 4, 0.70, taker_order=True, fee=30_000, sec=5),
+        row(101, 2, "0xMA", "0xMA", "BUY", "A0", 4, 0.30),            # a self-trade
+        row(101, 5, "0xMA", "0xTA", "BUY", "A0", 4, 0.30, ex="other"),          # another contract
+        row(101, 7, "0xZZ", "0xEX", "BUY", "A0", 4, 0.30, taker_order=True, fee=9)]  # sender not in the record
+    second = [first[0], first[2],                                     # log entries stored again
+              row(100_150, 1, "0xMA", "0xTB", "SELL", "A0", 8, 0.90, sec=DAY),
+              row(100_150, 3, "0xTB", "0xEX", "BUY", "A0", 8, 0.90, taker_order=True, fee=70_000, sec=DAY)]
+    for name, rows in (("blocks=100-199", first), ("blocks=100-100199", second)):
+        (tape / name).mkdir(parents=True)
+        _write(pd.DataFrame(rows, columns=cols), tape / name / "part.parquet")
+    _write(pd.DataFrame({"condition_id": ["cA"], "neg_risk": [False], "outcome_slot_count": [2],
+                         "token0": ["A0"], "token1": ["A1"]}), tmp_path / "cond.parquet")
+    rec = tmp_path / "rec"
+    _party_record(rec, ["0xma", "0xmb", "0xta", "0xtb"], ["automated", "occasional", "human", "human"],
+                  [3, 1, 3, 1], ["cA"], [5], [(3, "cA", d0, 1, 0)])
+    part = counterparty.extract_v2(tape, tmp_path / "cond.parquet", rec, w0=0, w1=0, threads=2)
+    assert part == {"fills": 3, "windows": 2, "windows_done": 1} and not (rec / "cp" / "pairs.parquet").exists()
+    res = counterparty.extract_v2(tape, tmp_path / "cond.parquet", rec, threads=2)
+    assert res == {"fills": 4, "windows": 2, "windows_done": 2, "pairs": 3, "ledger": 4, "decisions": 3,
+                   "volume": 4, "fees": 2, "fees_own": 2}
+    cp = rec / "cp"
+    assert _rows(cp / "pairs.parquet", ["mid", "d", "tp", "mp"]) == {
+        (5, d0, 0, 1): (2, 14, 5.2, -6, -1.2), (5, d0, 0, 2): (1, 5, 3, -5, -2),
+        (5, d0 + 1, 0, 1): (1, 8, 7.2, 8, 7.2)}
+    assert _rows(cp / "ledger.parquet", ["wid", "mid", "d", "resting", "sgn", "other"]) == {
+        (3, 5, d0, 0, -1, 1): (1, 10, 4, 4), (3, 5, d0, 0, -1, 2): (1, 5, 3, 2), (3, 5, d0, 0, 1, 1): (1, 4, 1.2, 2.8),
+        (4, 5, d0 + 1, 0, 1, 1): (1, 8, 7.2, 7.2)}
+    assert set(_rows(cp / "decisions.parquet", ["wid", "mid", "d", "sgn", "other"])) == {
+        (3, 5, d0, -1, 1), (3, 5, d0, -1, 2), (3, 5, d0, 1, 1)}
+    # the fee is read from the summary row of each order sent, once, for the accounts of the record
+    assert _rows(cp / "fees.parquet", ["mid", "d", "tp"]) == {(5, d0, 0): (2, 8.8, 0.15), (5, d0 + 1, 0): (1, 7.2, 0.07)}
+    assert _rows(cp / "fees_own.parquet", ["wid", "mid", "d"]) == {(3, 5, d0): (2, 8.8, 0.15), (4, 5, d0 + 1): (1, 7.2, 0.07)}
+    assert counterparty.check(rec)["fill_sides_by_class"] == {"human": [4, 4], "automated": [3, 3],
+                                                             "occasional": [1, 1]}
+
+
+OUTSIDE = (("0xout1", "automated"), ("0xout2", "automated"), ("0xout3", "human"), ("0xout4", "occasional"),
+           ("0xout5", "unclassified"))
+
+
+@pytest.fixture(scope="module")
+def two_sided(rec, tmp_path_factory):
+    """The synthetic record as an archive of fills. Every row of its trade table becomes one fill with an
+    account from outside the record on the other side, so the stored tables of its accounts stay true."""
+    d = tmp_path_factory.mktemp("two_sided")
+    f = rec["f"].reset_index(drop=True)
+    other = np.array([OUTSIDE[(i * 7 + int(t)) % len(OUTSIDE)][0] for i, t in enumerate(f.ts)])
+    own = (f.rl == "T").to_numpy()
+    F = pd.DataFrame({"tk": np.where(own, f.wallet, other), "mk": np.where(own, other, f.wallet), "cid": f.cid,
+                      "ts": f.ts, "D": np.where(own, f.sgn, -f.sgn), "sh": f.sh, "pe": f.pe})
+    F["price"] = np.where(F.D > 0, F.pe, 1 - F.pe)
+    F["usd"] = F.sh * F.price
+    F["d"] = F.ts // DAY
+    arc = d / "arc" / "daily_aligned"
+    arc.mkdir(parents=True)
+    for day, g in F.groupby("d"):
+        name = pd.Timestamp(int(day) * DAY, unit="s").strftime("%Y_%m_%d") + ".parquet"
+        _archive_day(arc / name, [(r.tk, r.mk, r.cid, int(r.ts), float(r.price), float(r.usd), float(r.pe),
+                                   "BUY", int(r.D)) for r in g.itertuples()])
+    r = d / "rec"
+    (r / "c00").mkdir(parents=True)
+    acct = rec["acct"].copy()
+    out = pd.DataFrame({"wallet": [w for w, _ in OUTSIDE], "cls": [c for _, c in OUTSIDE],
+                        "wid": int(acct.wid.max()) + 1 + np.arange(len(OUTSIDE))})
+    acct = pd.concat([acct, out], ignore_index=True)
+    acct["wid"] = acct.wid.astype(np.int32)
+    _write(acct, r / "c00" / "acct.parquet")
+    _write(out[["wid"]].iloc[:1], r / "sure_wid.parquet")
+    for name in ("mk", "px", "mkid"):
+        shutil.copy(rec["dir"] / f"{name}.parquet", r / f"{name}.parquet")
+    shutil.copy(rec["c"] / "panel.parquet", r / "c00" / "panel.parquet")
+    # the marks of every fill, from their definitions
+    mk = rec["mk"]
+    pxd = {c: g.sort_values("d")[["d", "p"]].to_numpy() for c, g in rec["px"].groupby("cid")}
+    close, later, pay = [], [], []
+    for x in F.itertuples():
+        t = pxd[x.cid]
+        close.append(t[t[:, 0] == x.d][0][1])
+        w = rec["payoff"][x.cid]
+        d_end = int(mk.loc[x.cid, "t_last"]) // DAY
+        later.append(w if w is not None and x.d + counterparty.HORIZON > d_end else
+                     t[t[:, 0] <= x.d + counterparty.HORIZON][-1][1])
+        pay.append(np.nan if w is None else w)
+    side = dict(zip(acct.wallet, acct.cls.map({"human": 0, "automated": 1, "occasional": 2}).fillna(3).astype(int),
+                    strict=True))
+    F["a"], F["b"] = F.tk.map(side), F.mk.map(side)
+    for k, v in (("close", close), ("d7", later), ("res", pay)):
+        F[f"g_{k}"] = F.D * F.sh * (np.array(v, float) - F.pe)         # gain of the account that sent the order
+    F["mid"] = F.cid.map(dict(zip(rec["mkid"].cid, rec["mkid"].mid, strict=True)))
+    F["d_end"] = F.cid.map(lambda c: int(mk.loc[c, "t_last"]) // DAY)
+    return {"dir": d, "rec": r, "F": F, "acct": acct, "wid": dict(zip(acct.wallet, acct.wid, strict=True))}
+
+
+def _ratio(g, usd, *clusters):
+    """Sum of g over sum of usd with the linearised standard error, clustered one way or two ways (the sum
+    of the two minus that of their pairs), each with the factor G/(G-1); rows without a gain are left out."""
+    g, usd = np.asarray(g, float), np.asarray(usd, float)
+    ok = np.isfinite(g)
+    g, usd = g[ok], usd[ok]
+    cl = [np.asarray(c)[ok] for c in clusters]
+    r = g.sum() / usd.sum()
+    u = g - r * usd
+
+    def var(c):
+        s = pd.Series(u).groupby(pd.factorize(c)[0]).sum().to_numpy()
+        return float(s @ s) * len(s) / (len(s) - 1) if len(s) > 1 else float("nan")   # one cluster: no error
+
+    v = var(cl[0])
+    if len(cl) == 2:           # the largest of the two one-way variances and the two-way one
+        both = v + var(cl[1]) - var(pd.factorize(pd.MultiIndex.from_arrays(cl))[0])
+        v = max([x for x in (v, var(cl[1]), both) if np.isfinite(x)], default=float("nan"))
+    return [float(r), math.sqrt(max(v, 0.0)) / usd.sum() if np.isfinite(v) else float("nan")]
+
+
+def test_a_sum_that_cancels_is_reported_as_zero():
+    usd, cl = np.array([1.0, 1.0, 1.0]), np.array([0, 1, 2])
+    g = np.array([0.1, 0.2, -0.3])
+    assert g.sum() != 0                                   # what floating point leaves of a sum that is zero
+    r = counterparty._rate(g, usd, cl)
+    assert r["gain"] == 0.0 and r["b"] == 0.0 and r["se"] > 0 and r["usd"] == 3.0
+    small = counterparty._rate(g + 1e-9, usd, cl)         # a gain of a billionth of the dollars is kept
+    assert small["gain"] == pytest.approx(3e-9, rel=1e-6) and small["b"] == pytest.approx(1e-9, rel=1e-6)
+
+
+def test_gains_between_the_parties_against_a_plain_loop(rec, two_sided, tmp_path, monkeypatch):
+    t, F = two_sided, two_sided["F"]
+    assert counterparty.MIN_CELLS > 3 and F.g_res.isna().any() and (F.g_d7 != F.g_close).any()
+    for mod, name, v in ((counterparty, "MIN_CELLS", 3), (counterparty, "TOP_MARKETS", 2), (cost, "MIN_AT_RISK", 2),
+                         (cost, "MIN_ACCOUNTS", 1)):
+        monkeypatch.setattr(mod, name, v)
+    assert counterparty.extract_v1(t["dir"] / "arc", t["rec"], threads=2)["fills"] == len(F)
+    r = t["rec"]
+    res = counterparty.tests(r, f"{r}/c*/panel.parquet", f"{r}/c*/acct.parquet", r / "mkid.parquet",
+                             r / "px.parquet", f"{rec['c']}/ev2.parquet", tmp_path / "cp.json")
+    assert json.loads((tmp_path / "cp.json").read_text())["classes"]["fills"] == len(F)
+    names = counterparty.SIDES
+    cls, checked = res["classes"], 0
+    assert cls["usd"] == pytest.approx(F.usd.sum())
+    assert cls["usd_in_markets_with_a_winner"] == pytest.approx(F.usd[F.g_res.notna()].sum())
+    marks = ("close", "d7", "res")
+
+    # 1. the account that sent the order against the one whose order rested, one row per market
+    def by_market(fills):
+        return fills.groupby(["a", "b", "mid"]).agg(
+            usd=("usd", "sum"), d_end=("d_end", "first"),
+            **{f"g_{k}": (f"g_{k}", lambda v: v.sum(min_count=len(v))) for k in marks}).reset_index()
+
+    def ordered(got, fills):
+        n_ = 0
+        assert got["usd"] == pytest.approx(fills.usd.sum()) and got["fills"] == len(fills)
+        for (a, b), g in by_market(fills).groupby(["a", "b"]):
+            key = f"{names[a]}|{names[b]}"
+            if len(g) < 3:
+                assert key not in got["ordered"]
+                continue
+            assert got["share_of_dollars"][names[a]][names[b]] == pytest.approx(g.usd.sum() / fills.usd.sum())
+            for k in marks:
+                o = got["ordered"][key][k]
+                assert _same([o["b"], o["se"]], _ratio(g[f"g_{k}"], g.usd, g.mid))
+                assert o["gain"] == pytest.approx(g[f"g_{k}"].sum()) and o["n"] == g[f"g_{k}"].notna().sum()
+                n_ += 1
+        return n_
+
+    M = by_market(F)
+    checked += ordered(cls, F)
+    # 2. two classes whoever sent the order, and a class against all the others
+    for a in range(4):
+        tot = []
+        for b in range(4):
+            if a == b:
+                continue
+            x, y = M[(M.a == a) & (M.b == b)].set_index("mid"), M[(M.a == b) & (M.b == a)].set_index("mid")
+            mids = x.index.union(y.index)
+            n = pd.DataFrame({"usd": x.usd.reindex(mids).fillna(0) + y.usd.reindex(mids).fillna(0),
+                              "d_end": x.d_end.reindex(mids).fillna(y.d_end.reindex(mids))}, index=mids)
+            for k in marks:      # a market has a winner or not, so a missing gain is missing on both sides
+                gx, gy = x[f"g_{k}"].reindex(mids), y[f"g_{k}"].reindex(mids)
+                n[f"g_{k}"] = np.where(gx.isna() & gy.isna(), np.nan, gx.fillna(0) - gy.fillna(0))
+                if k == "res":
+                    n.loc[n.index.map(lambda m: rec["payoff"][rec["mkid"].set_index("mid").cid[m]] is None),
+                          "g_res"] = np.nan
+            tot.append(n.reset_index())
+            key = f"{names[a]}|{names[b]}"
+            if len(n) < 3:
+                assert key not in cls["net"]
+                continue
+            for k in marks:
+                o = cls["net"][key][k]
+                assert _same([o["b"], o["se"]], _ratio(n[f"g_{k}"], n.usd, n.index))
+                assert o["se_by_last_day"] == pytest.approx(_ratio(n[f"g_{k}"], n.usd, n.d_end)[1])
+                ok = n[f"g_{k}"].notna()
+                rest = n[ok].sort_values("usd", ascending=False).iloc[2:]
+                assert _same([o["without_the_largest_markets"][c] for c in ("b", "se")],
+                             _ratio(rest[f"g_{k}"], rest.usd, rest.index))
+                checked += 1
+            # what one class gains against the other is what the other loses
+            back = cls["net"][f"{names[b]}|{names[a]}"]["d7"]
+            assert back["gain"] == pytest.approx(-cls["net"][key]["d7"]["gain"])
+        n = pd.concat(tot).groupby("mid").agg(usd=("usd", "sum"), g_close=("g_close", lambda v: v.sum(min_count=len(v))),
+                                              g_d7=("g_d7", lambda v: v.sum(min_count=len(v))),
+                                              g_res=("g_res", lambda v: v.sum(min_count=len(v))))
+        for k in marks:
+            o = cls["class_total"][names[a]][k]
+            assert _same([o["b"], o["se"]], _ratio(n[f"g_{k}"], n.usd, n.index))
+            checked += 1
+    # every dollar gained is lost by another class
+    assert sum(v["d7"]["gain"] for v in cls["class_total"].values()) == pytest.approx(0, abs=1e-6)
+    # 3. the hand-operated accounts, from their own side: one row per fill and side
+    S = pd.concat([F.assign(w=F.tk, o=F.b, own=F.a, resting=0, s=1.0),
+                   F.assign(w=F.mk, o=F.a, own=F.b, resting=1, s=-1.0)], ignore_index=True)
+    S = S[S.own == 0].copy()
+    S["wid"] = S.w.map(t["wid"])
+    # the automated account whose automation is certain is a party of its own in the stored tables
+    S["party"] = np.where(np.where(S.resting == 0, S.mk, S.tk) == OUTSIDE[0][0], counterparty.CERTAIN, S.o)
+    for k in marks:
+        S[f"g_{k}"] = S[f"g_{k}"] * S.s
+    C = S.groupby(["wid", "mid", "resting", "party"]).agg(
+        usd=("usd", "sum"), o=("o", "first"),
+        **{f"g_{k}": (f"g_{k}", lambda v: v.sum(min_count=len(v))) for k in marks}).reset_index()
+    hand = res["hand_operated"]
+    assert hand["accounts"] == C.wid.nunique() and hand["cells"] == len(C)
+
+    def block(got, c, usd_all):
+        n_ = 0
+        rows = [(f"against {s}", c.o == i) for i, s in enumerate(names)]
+        rows += [("against automated, certain", c.party == counterparty.CERTAIN),
+                 ("against all, orders it sent", c.resting == 0), ("against all, its resting orders", c.resting == 1),
+                 ("against all", c.o >= 0)]
+        for lab, m in rows:
+            e = c[m]
+            if len(e) < 3:
+                assert lab not in got
+                continue
+            assert got[lab]["share_of_dollars"] == pytest.approx(e.usd.sum() / usd_all)
+            for k in marks:
+                assert [got[lab][k]["b"], got[lab][k]["se"]] == pytest.approx(
+                    _ratio(e[f"g_{k}"], e.usd, e.mid, e.wid), rel=1e-6, abs=1e-9, nan_ok=True), (lab, k)
+                n_ += 1
+        return n_
+
+    checked += block(hand["groups"]["all"], C, C.usd.sum())
+    # what the hand-operated accounts gain from each other is zero, exactly and in every run
+    among = hand["groups"]["all"]["against human"]
+    assert all(among[k]["gain"] == 0.0 and among[k]["b"] == 0.0 and among[k]["se"] > 0 for k in marks)
+    human = t["acct"].wid[t["acct"].cls == "human"]
+    stake = size.account_sizes(f"{rec['c']}/ev2.parquet").stake.reindex(human).dropna()
+    grp, edges = size.size_groups(stake)
+    labels = size._ranges(edges)
+    assert hand["size_edges"] == pytest.approx(list(edges)) and grp.nunique() >= 2
+    for g_, lab in enumerate(labels):
+        c = C[C.wid.isin(grp.index[grp == g_])]
+        if len(c):
+            checked += block(hand["groups"][f"size|{lab}"], c, c.usd.sum())
+
+    def contrasts(name, hi, lo):
+        n_ = 0
+        for lab, extra in (("against automated", C.o == 1), ("against all", C.o >= 0)):
+            got = hand["contrasts"][f"{name}|{lab}"]
+            for k in marks:
+                e = C[(hi | lo) & extra & C[f"g_{k}"].notna()]
+                if len(e) < 6:
+                    assert k not in got
+                    continue
+                top, bot = e[hi[e.index]], e[lo[e.index]]
+                assert got[k]["b"] == pytest.approx(top[f"g_{k}"].sum() / top.usd.sum()
+                                                    - bot[f"g_{k}"].sum() / bot.usd.sum())
+                ses = [est.wls(e[f"g_{k}"] / e.usd, hi[e.index].astype(float), w=e.usd, names=["x"],
+                               **c)["se"]["x"] for c in ({"cl": e.mid, "cl2": e.wid}, {"cl": e.mid}, {"cl": e.wid})]
+                assert got[k]["se"] == pytest.approx(max(v for v in ses if np.isfinite(v)))
+                n_ += 1
+        return n_
+
+    checked += contrasts("size", C.wid.isin(grp.index[grp == len(labels) - 1]), C.wid.isin(grp.index[grp == 0]))
+    # the thirds of the account's own measure of selling gains before losses
+    pr = cost.panel_rows(f"{r}/c*/panel.parquet", f"{r}/c*/acct.parquet", r / "mkid.parquet", r / "px.parquet")
+    sale_day = pr.groupby("ad").sold_tk.transform("max") == 1
+    own = {}                 # share of the positions in gain that were sold minus that of those in loss
+    for wid, g in pr[(pr.cls == "human") & sale_day].groupby("wid"):
+        gain, loss = g[g.gain == 1], g[g.gain == 0]
+        if len(gain) >= 2 and len(loss) >= 2:
+            own[wid] = gain.sold_tk.mean() - loss.sold_tk.mean()
+    own = pd.Series(own)
+    third = cost._thirds(own)
+    thirds = ("lowest third", "middle third", "highest third")
+    assert third.nunique() == 3 and not sale_day.all()
+    assert hand["own_measure"]["accounts"] == len(own)
+    assert hand["own_measure"]["mean_by_third"] == pytest.approx([own[third == k].mean() for k in range(3)])
+    members = [("all", np.unique(C.wid))]
+    members += [(f"size|{lab}", grp.index[grp == g_]) for g_, lab in enumerate(labels)]
+    for k, lab in enumerate(thirds):
+        c = C[C.wid.isin(third.index[third == k])]
+        checked += block(hand["groups"][f"own measure|{lab}"], c, c.usd.sum())
+        members.append((f"own measure|{lab}", third.index[third == k]))
+    n_before = checked
+    checked += contrasts("own measure", C.wid.isin(third.index[third == 2]), C.wid.isin(third.index[third == 0]))
+    assert checked > n_before
+    # 4. the sales and the additions by own order of the decision panel: who takes the other side
+    p = _panel64(rec)
+    p = p[p.cls.isin(["human", "automated"])].reset_index(drop=True)
+    p["wallet"] = p.wid.map(dict(zip(t["acct"].wid, t["acct"].wallet, strict=True)))
+    by_third = 0
+    for kind, flag, sign in (("sales", "sold_tk", -1), ("additions", "add_tk", 1)):
+        rows, got = p[p[flag] == 1], res["decisions"][kind]
+        out, kept = [], 0
+        for x in rows.itertuples():
+            e = F[(F.tk == x.wallet) & (F.cid == x.cid) & (F.d == x.d) & (F.D == sign * x.side)]
+            px_all = (e.sh * e.pe).sum() / e.sh.sum()
+            if abs((px_all if x.side > 0 else 1 - px_all) - (x.stok if sign < 0 else x.atok)) >= 1e-4:
+                continue                       # the fills in that direction are more than the sale itself
+            kept += 1
+            for o, ee in e.groupby("b"):
+                px1 = (ee.sh * ee.pe).sum() / ee.sh.sum()
+                price = px1 if x.side > 0 else 1 - px1
+                out.append((x.cls, x.gain, o, x.wid, x.mid, ee.sh.sum(), -sign * (x.ctok - price),
+                            -sign * (x.ctok + x.r7 - price), -sign * (x.wtok - price)))
+        o = pd.DataFrame(out, columns=["cls", "gain", "o", "wid", "mid", "sh", "g_close", "g_d7", "g_res"])
+        assert got["rows"] == len(rows) and got["rows_with_fills"] == len(rows)
+        assert got["rows_kept"] == kept and 0.8 * len(rows) < kept
+        for (c, gain), e in o.groupby(["cls", "gain"]):
+            key = f"{c}|{'in gain' if gain else 'in loss'}"
+            if len(e) < 3:
+                assert key not in got
+                continue
+            for i, s in enumerate(names):
+                ee = e[e.o == i]
+                if len(ee) < 3:
+                    assert s not in got[key]
+                    continue
+                assert got[key][s]["share_of_shares"] == pytest.approx(ee.sh.sum() / e.sh.sum())
+                for k in marks:
+                    v = ee[f"g_{k}"]
+                    want = _ratio(v * ee.sh, np.where(v.notna(), ee.sh, np.nan), ee.mid, ee.wid)
+                    assert _same([got[key][s][k]["b"], got[key][s][k]["se"]], want), (kind, key, s, k)
+                    checked += 1
+        # the share of the shares that automated accounts take, by third of the own measure
+        e = o[(o.cls == "human") & (o.gain == (1 if kind == "sales" else 0))]
+        want = {}
+        for k, lab in enumerate(thirds):
+            ee = e[e.wid.map(third) == k]
+            if len(ee) >= 3:
+                want[lab] = ee.sh[ee.o == 1].sum() / ee.sh.sum()
+        assert got["automated_share_by_third"] == pytest.approx(want)
+        by_third += len(want)
+    assert checked > 200 and by_third > 0
+    # 5. the fees of the orders sent, for a record that stores them: one fee per fill here
+    cp = r / "cp"
+    Ff = F.assign(fee=0.01 * F.usd * (1 + F.ts % 3), tw=F.tk.map(t["wid"]),
+                  tp=np.where(F.tk == OUTSIDE[0][0], counterparty.CERTAIN, F.a))
+    kinds = {"mid": np.int32, "d": np.int32, "n": np.int64}
+    sums = {"n": ("fee", "size"), "usd": ("usd", "sum"), "fee": ("fee", "sum")}
+    try:
+        _write(Ff.groupby(["mid", "d", "tp"], as_index=False).agg(**sums).astype({**kinds, "tp": np.int8}),
+               cp / "fees.parquet")
+        _write(Ff[Ff.a == 0].groupby(["tw", "mid", "d"], as_index=False).agg(**sums)
+               .rename(columns={"tw": "wid"}).astype({**kinds, "wid": np.int32}), cp / "fees_own.parquet")
+        res2 = counterparty.tests(r, f"{r}/c*/panel.parquet", f"{r}/c*/acct.parquet", r / "mkid.parquet",
+                                  r / "px.parquet", f"{rec['c']}/ev2.parquet", tmp_path / "cp2.json")
+    finally:
+        for name in ("fees", "fees_own"):
+            (cp / f"{name}.parquet").unlink(missing_ok=True)
+    assert "fees" not in res and set(res2["fees"]) == {names[a] for a in Ff.a.unique()}
+    for a in Ff.a.unique():
+        e, got = Ff[Ff.a == a], res2["fees"][names[a]]
+        assert [got["usd"], got["fee"], got["fee_in_markets_with_a_winner"]] == pytest.approx(
+            [e.usd.sum(), e.fee.sum(), e.fee[e.g_res.notna()].sum()])
+    with_fee = 0
+    for key, wids in members:
+        got = res2["hand_operated"]["groups"][key]
+        if "against all, orders it sent" not in got:
+            assert "fee" not in got
+            continue
+        e = Ff[(Ff.a == 0) & Ff.tw.isin(wids)]
+        sent = C.usd[C.wid.isin(wids) & (C.resting == 0)].sum()
+        assert got["fee"] == pytest.approx({"dollars": e.fee.sum(), "share_of_the_dollars_of_its_orders":
+                                            e.fee.sum() / sent, "of_which_in_markets_with_a_winner":
+                                            e.fee[e.g_res.notna()].sum()})
+        assert "fee" not in res["hand_operated"]["groups"][key]
+        with_fee += 1
+    assert with_fee >= 3
+    # the fees change nothing else
+    for part in ("classes", "decisions"):
+        same = pipeline.compare_json(res[part], res2[part])
+        assert same["values"] > 50 and not same["different"] and not same["structure"]
+    # 6. the marks are those of the price table that is given, not of the one stored with the record
+    px2 = _read(r / "px.parquet")
+    px2["p"] = px2.p + 0.01
+    _write(px2, tmp_path / "px2.parquet")
+    res4 = counterparty.tests(r, f"{r}/c*/panel.parquet", f"{r}/c*/acct.parquet", r / "mkid.parquet",
+                              tmp_path / "px2.parquet", f"{rec['c']}/ev2.parquet", tmp_path / "cp4.json")
+    moved = 0
+    for (a, b), g in F.assign(up=0.01 * F.D * F.sh).groupby(["a", "b"]):
+        key = f"{names[a]}|{names[b]}"
+        if key in cls["ordered"]:
+            new, old_ = res4["classes"]["ordered"][key], cls["ordered"][key]
+            assert new["close"]["gain"] == pytest.approx(old_["close"]["gain"] + g.up.sum())
+            assert new["res"]["gain"] == pytest.approx(old_["res"]["gain"]) and abs(g.up.sum()) > 1e-6
+            moved += 1
+    assert moved >= 4
+    # 7. a record with markets that charged a fee: the two kinds of market apart
+    cids = sorted(F.cid.unique())
+    _write(pd.DataFrame({"cid": cids, "n_fee": [i % 2 for i in range(len(cids))]}), tmp_path / "fee_mk.parquet")
+    with_fee = F.cid.isin(cids[1::2])
+    res3 = counterparty.tests(r, f"{r}/c*/panel.parquet", f"{r}/c*/acct.parquet", r / "mkid.parquet",
+                              r / "px.parquet", f"{rec['c']}/ev2.parquet", tmp_path / "cp3.json",
+                              fee_mk=tmp_path / "fee_mk.parquet")
+    assert "by_fee" not in res and set(res3["by_fee"]) == {"markets without a fee", "markets with a fee"}
+    same = pipeline.compare_json(res["classes"], res3["classes"])
+    assert same["values"] > 50 and not same["different"] and not same["structure"]
+    apart = 0
+    for name, fills in (("markets without a fee", F[~with_fee]), ("markets with a fee", F[with_fee])):
+        got = res3["by_fee"][name]
+        assert 0 < len(fills) < len(F)
+        apart += ordered(got["classes"], fills)
+        c = C[C.mid.isin(fills.mid.unique())]
+        assert got["hand_operated"]["cells"] == len(c)
+        apart += block(got["hand_operated"]["groups"]["all"], c, c.usd.sum())
+        for g_, lab in enumerate(labels):
+            cc = c[c.wid.isin(grp.index[grp == g_])]
+            if len(cc):
+                apart += block(got["hand_operated"]["groups"][f"size|{lab}"], cc, cc.usd.sum())
+    assert apart > 60
+
+
+# ------------------------------------------------------------------------------- the size of the account
+def test_account_sizes_against_a_plain_loop(rec, tmp_path):
+    src = f"{rec['c']}/ev2.parquet"
+    ev = _events64(src)
+    vol = pd.DataFrame({"wid": np.repeat(np.sort(ev.wid.unique())[:5], 2), "resting": [0, 1] * 5,
+                        "usd": np.arange(10) + 1.5})
+    _write(vol, tmp_path / "volume.parquet")
+    a = size.account_sizes(src, tmp_path / "volume.parquet")
+    assert list(a.index) == sorted(ev.wid.unique()) and a.t_early.isna().any() and a.t_early.notna().any()
+    for wid, g in ev.groupby("wid"):
+        g = g.sort_values(["t0", "mid"])
+        s = np.round(np.exp(g.ls.to_numpy()), size.STAKE_DECIMALS)
+        r = a.loc[wid]
+        assert r.n_bets == len(g) and r.staked == pytest.approx(s.sum())
+        assert r.stake == pytest.approx(round(float(np.median(s)), size.STAKE_DECIMALS))
+        assert r.won == pytest.approx((s * (g.W - g.c_tok) / g.c_tok).sum())
+        if len(g) >= size.EARLY_BETS:
+            first = s[:size.EARLY_BETS]
+            assert r.early == pytest.approx(round(float(np.median(first)), size.STAKE_DECIMALS))
+            assert r.t_early == g.t0.iloc[size.EARLY_BETS - 1]
+        else:
+            assert np.isnan(r.early) and pd.isna(r.t_early)
+        mine = vol.usd[vol.wid == wid]
+        assert r.traded == pytest.approx(mine.sum() if len(mine) else np.nan, nan_ok=True)
+    assert np.isnan(size.account_sizes(src).traded).all()
+    with pytest.raises(FileNotFoundError):
+        size.account_sizes(tmp_path / "nothing*.parquet")
+
+
+def test_accounts_of_the_same_size_share_a_group():
+    last = 2.0 - 4e-6                                   # two dollars short of the last digit that is kept
+    x = pd.Series([1.0, 1.0, 2.0, last, 2.0, 5.0, 5.0, 10.0, 50.0, np.nan], index=np.arange(10) + 100)
+    g, edges = size.size_groups(x, k=3)
+    assert list(edges) == [2.0, 5.0] and list(g.index) == list(x.index[:9])
+    # an account on an edge is in the group that starts there, whatever its last digits
+    assert g.tolist() == [0, 0, 1, 1, 1, 2, 2, 2, 2]
+    assert size._ranges(edges) == ["under 2.00 dollars", "2.00 to 5.00", "5.00 dollars or more"]
+    # many accounts of one size: fewer groups than asked for, never an empty one between two edges
+    g, edges = size.size_groups(pd.Series([3.0] * 8 + [7.0, 9.0]), k=5)
+    assert list(edges) == pytest.approx([3.0, 3.8]) and sorted(g.unique()) == [1, 2]
+    assert size._ranges([]) == ["all dollars"]
+    z = size.zlog(pd.Series([1.0, np.e, np.e ** 2, 0.0, -1.0, np.nan]))
+    assert list(z.index) == [0, 1, 2] and z.tolist() == pytest.approx([-math.sqrt(1.5), 0.0, math.sqrt(1.5)])
+
+
+def test_size_and_the_decision_panel_against_plain_least_squares(rec, tmp_path, monkeypatch):
+    d, c = rec["dir"], rec["c"]
+    P, A, E = f"{d}/c*/panel.parquet", f"{d}/c*/acct.parquet", f"{c}/ev2.parquet"
+    assert size.MIN_ROWS > 500
+    for mod, name, v in ((size, "MIN_ROWS", SMALL), (size, "MIN_ACCOUNTS", 1), (size, "N_GROUPS", 2),
+                         (size, "EARLY_BETS", 2), (cost, "MIN_ROWS", SMALL), (cost, "MIN_AT_RISK", 2),
+                         (cost, "MIN_ACCOUNTS", 1)):
+        monkeypatch.setattr(mod, name, v)
+    # a strict rule that some hand-operated accounts of the synthetic record pass and some do not
+    hum = rec["acct"][rec["acct"].cls == "human"]
+    strict = {"quiet6": 1.0, "fastx": 1.0, "tk_day_p90": 1e9, "mk_two_mdays": 1e9}
+    key = next(k for k in strict if hum[k].fillna(0).nunique() > 1)
+    strict[key] = float(hum[key].fillna(0).median())
+    passes = hum.wid[hum[key].fillna(0).round(9) <= strict[key]]
+    assert 0 < len(passes) < len(hum)
+    monkeypatch.setattr(size, "STRICT", strict)
+    wids = np.sort(rec["acct"].wid.to_numpy())
+    vol = pd.DataFrame({"wid": wids, "resting": 0, "usd": 10.0 + (wids * 37 % 101)})
+    _write(vol, tmp_path / "volume.parquet")
+    p = cost.panel_rows(P, A, d / "mkid.parquet", d / "px.parquet")
+    p = p[p.cls.isin(size.PANEL_CLASSES)].reset_index(drop=True)
+    # the fewest positions at risk for an own measure: such that some hand-operated accounts have none
+    sd = p[(p.cls == "human") & (p.groupby("ad").sold_tk.transform("max") == 1)]
+    at_risk = np.sort(np.minimum(sd.groupby("wid").gain.sum(), sd.groupby("wid").loss.sum()).to_numpy())
+    assert len(at_risk) >= 5 and at_risk[-3] > at_risk[0]
+    monkeypatch.setattr(cost, "MIN_AT_RISK", int(at_risk[-3]))
+    res = size.panel_tests(P, A, d / "mkid.parquet", d / "px.parquet", E, tmp_path / "size.json",
+                           volume=tmp_path / "volume.parquet")
+    assert json.loads((tmp_path / "size.json").read_text())["rows"] == res["rows"]
+    assert res["rows"] == len(p)
+    sig = rec["acct"].set_index("wid")
+    a = sig[["n_tk", "n_mkts", "days_any", "t0"]].join(size.account_sizes(E, tmp_path / "volume.parquet"))
+    a["held"] = p.groupby("wid").val.mean()
+    on_sale = p.groupby("ad").sold_tk.transform("max") == 1
+    resolved = p.wtok.notna()
+    checked = 0
+
+    def close(got, want):
+        return _same([got["b"], got["se"]], want)
+
+    for cls in size.PANEL_CLASSES:
+        q = p[p.cls == cls].copy()
+        if len(q) < SMALL:
+            assert cls not in res["classes"]
+            continue
+        got = res["classes"][cls]
+        acc = a.loc[np.unique(q.wid)]
+        assert (got["accounts"], got["accounts_with_a_settled_bet"]) == (len(acc), acc.stake.notna().sum())
+        grp, edges = size.size_groups(acc.stake)
+        assert got["groups"]["edges"] == pytest.approx(list(edges)) and len(edges) == 1
+        q["sg"] = q.wid.map(grp)
+        z = {col: q.wid.map(size.zlog(acc[col])) for col, _ in size.MEASURES}
+        for _, y, x in size.PATTERNS:
+            o = got[y]
+            assert o["base"] == pytest.approx(q[y].mean())
+            # the main test inside each group of accounts
+            for g in range(len(edges) + 1):
+                e = q[q.sg == g]
+                if len(e) < SMALL or e.wid.nunique() < 2:
+                    assert o["by_group"][g] is None
+                    continue
+                r = o["by_group"][g]
+                assert (r["rows"], r["accounts"]) == (len(e), e.wid.nunique())
+                assert close(r["account_day"], _first_coef(e[y], [e[x]], e.wid, fe=e.ad))
+                assert close(r["market_day_side"], _first_coef(e[y], [e[x], e.lval, e.lage], e.wid, e.cidc, fe=e.mds))
+                checked += 2
+            # the status times the standardised log of each measure of size
+            for col, _ in size.MEASURES:
+                zz = z[col]
+                e, k = q[zz.notna()], zz[zz.notna()]
+                r = o["per_sd"][col]
+                assert r["rows"] == len(e) and r["accounts"] == e.wid.nunique()
+                r = r["z_" + col]
+                assert close(r["account_day"], _first_coef(e[y], [e[x] * k, e[x]], e.wid, fe=e.ad))
+                assert close(r["account_day_controls"],
+                             _first_coef(e[y], [e[x] * k, e[x], e.lval, e.lage, e.tte, e.ptok], e.wid, fe=e.ad))
+                assert close(r["market_day_side"],
+                             _first_coef(e[y], [e[x] * k, e[x], k, e.lval, e.lage], e.wid, e.cidc, fe=e.mds))
+                checked += 3
+            ok = z["stake"].notna() & z["n_tk"].notna()
+            e, k, n = q[ok], z["stake"][ok], z["n_tk"][ok]
+            both = o["stake_and_orders"]
+            assert close(both["z_stake"]["account_day"], _first_coef(e[y], [e[x] * k, e[x], e[x] * n], e.wid, fe=e.ad))
+            assert close(both["z_n_tk"]["account_day"], _first_coef(e[y], [e[x] * n, e[x], e[x] * k], e.wid, fe=e.ad))
+            # the stake of the first bets, on the days after the last of them
+            ze = q.wid.map(size.zlog(acc.early))
+            later = (q["d"] > q.wid.map(acc.t_early) // DAY) & ze.notna()
+            e, k = q[later], ze[later]
+            assert 0 < len(e) < len(q) and o["early_stake_later_days"]["rows"] == len(e)
+            assert close(o["early_stake_later_days"]["z_early"]["account_day"],
+                         _first_coef(e[y], [e[x] * k, e[x]], e.wid, fe=e.ad))
+            # the age of the account, across accounts and inside an account
+            age = np.log1p((q["d"] - q.wid.map(acc.t0) // DAY).clip(lower=0))
+            mean_age = age.groupby(q.wid).transform("mean")
+            age, mean_age = age - age.mean(), mean_age - mean_age.mean()
+            ok = z["stake"].notna()
+            e, k = q[ok], z["stake"][ok]
+            cols = [e[x] * age[ok], e[x], e[x] * k, e[x] * mean_age[ok]]
+            assert close(o["age"]["lexp"]["account_day"], _first_coef(e[y], cols, e.wid, fe=e.ad))
+            cols = [e[x] * mean_age[ok], e[x], e[x] * k, e[x] * age[ok]]
+            assert close(o["age"]["lexp_m"]["account_day"], _first_coef(e[y], cols, e.wid, fe=e.ad))
+            if cls == "human":
+                ok = z["stake"].notna() & q.wid.isin(passes)
+                e, k = q[ok], z["stake"][ok]
+                assert 0 < len(e) < len(q) and o["far_from_automation"]["rows"] == len(e)
+                assert close(o["far_from_automation"]["z_stake"]["account_day"],
+                             _first_coef(e[y], [e[x] * k, e[x]], e.wid, fe=e.ad))
+            else:
+                assert "far_from_automation" not in o
+            checked += 5
+        # the return after the close by group of accounts
+        for g in range(len(edges) + 1):
+            e = q[(q.sg == g) & resolved[q.index]]
+            r = got["cost_by_group"][g]
+            if len(e) < SMALL or e.wid.nunique() < 2:
+                assert r is None
+                continue
+            assert r["rows"] == len(e) and r["all_positions"]["b"] == pytest.approx(e.r.mean())
+            sd = e[on_sale[e.index]]
+            if sd.wid.nunique() < 2 or sd.cidc.nunique() < 2:
+                assert r["sale_days"]["means"] == {}
+                continue
+            for name in cost.GROUPS4:
+                if (sd.grp == name).sum() >= SMALL:
+                    assert r["sale_days"]["means"][name][0] == pytest.approx(sd.r[sd.grp == name].mean())
+                    checked += 1
+        # the accounts of each third of their own measure
+        sd = q[on_sale[q.index]]
+        D = cost._own_measure(sd)
+        third = cost._thirds(D)
+        om = got["own_measure"]
+        if cls == "human":
+            assert 3 <= len(D) < acc.staked.notna().sum()
+        assert om["accounts"] == len(D) and om["share_of_accounts"] == pytest.approx(len(D) / len(acc))
+        assert om["share_of_stake"] == pytest.approx(acc.staked[D.index].sum() / acc.staked.sum())
+        assert om["share_of_position_days"] == pytest.approx(q.wid.isin(D.index).mean())
+        for col, _ in size.MEASURES:               # rank correlation: the correlation of the ranks
+            v = acc.loc[D.index, col]
+            v = v[v > 0]
+            rho = np.corrcoef(D[v.index].rank(), v.rank())[0, 1]
+            assert om["rank_correlation"][col][::2] == pytest.approx([rho, len(v)])
+        zs = pd.DataFrame({c: size.zlog(acc[c]) for c in ("stake", "n_tk")}).reindex(D.index).dropna()
+        X = np.column_stack([np.ones(len(zs)), zs.stake, zs.n_tk])
+        beta = np.linalg.lstsq(X, D[zs.index].to_numpy(float), rcond=None)[0]
+        assert [om["measure_on_size"][c]["b"] for c in ("z_stake", "z_n_tk")] == pytest.approx(list(beta[1:]))
+        for k in range(3):
+            w = third.index[third == k]
+            t = om["thirds"][k]
+            assert t["accounts"] == len(w) and t["measure"] == pytest.approx(D[w].mean())
+            for col in ("stake", "staked", "traded", "n_bets", "n_tk", "n_mkts", "days_any", "held"):
+                assert t["median"][col] == pytest.approx(acc.loc[w, col].median(), nan_ok=True)
+            assert t["share_of_stake"] == pytest.approx(acc.staked[w].sum() / acc.staked[D.index].sum())
+            assert t["return_on_stake"] == pytest.approx(acc.won[w].sum() / acc.staked[w].sum())
+            e = sd[sd.wid.isin(w) & resolved[sd.index]]
+            for name in cost.GROUPS4:
+                want = e.r[e.grp == name].mean()
+                assert t["means"][name][0] == pytest.approx(want, nan_ok=True)
+            checked += 1
+    assert checked > 60
+    # a group with fewer accounts than the minimum has no estimate
+    monkeypatch.setattr(size, "MIN_ACCOUNTS", 10 ** 6)
+    res = size.panel_tests(P, A, d / "mkid.parquet", d / "px.parquet", E, tmp_path / "size3.json")
+    assert res["classes"]
+    for got in res["classes"].values():
+        assert got["cost_by_group"] and all(r is None for r in got["cost_by_group"])
+        assert got["own_measure"] is None
+        for _, y, _ in size.PATTERNS:
+            assert got[y]["by_group"] and all(r is None for r in got[y]["by_group"])
+            assert all(r is None for r in got[y]["per_sd"].values()) and got[y]["age"] is None
+
+
+def test_size_and_betting_after_a_win_against_plain_least_squares(rec, tmp_path, monkeypatch):
+    src = _events_with_gaps(rec, tmp_path / "ev2.parquet")
+    raw = _read(src)
+    raw["updown"] = raw.updown.astype(bool) | ((raw.wid.to_numpy() * 5 + raw.mid.to_numpy()) % 6 == 0)
+    _write(raw, src)
+    ev = _events64(src)
+    assert size.MIN_ROWS > len(ev) and 0 < ev.updown.astype(bool).sum() < len(ev)
+    monkeypatch.setattr(size, "MIN_ROWS", SMALL)
+    monkeypatch.setattr(size, "N_GROUPS", 2)
+    res = size.event_tests(src, tmp_path / "size.json")
+    assert json.loads((tmp_path / "size.json").read_text()).keys() == res.keys()
+    checked = 0
+
+    def w(d, y, cols):
+        cols = [c.reindex(d.index).astype(float) for c in cols]
+        ok = np.isfinite(y.reindex(d.index)) & np.all([np.isfinite(c) for c in cols], axis=0)
+        d = d[ok]
+        return _first_coef(y[d.index], [c[d.index] for c in cols], d.wid, d.mid) if len(d) >= SMALL else None
+
+    def close(got, want):
+        return (got is None) if want is None else _same([got["b"], got["se"]], want)
+
+    for name, code in size.EVENT_GROUPS:
+        e = ev[(ev.clsc == code) & ~ev.updown.astype(bool)]
+        if len(e) < SMALL:
+            assert name not in res
+            continue
+        got = res[name]
+        assert (got["events"], got["accounts"]) == (len(e), e.wid.nunique())
+        base = [pd.Series(np.asarray(c, float), index=e.index) for c in _base(e)]
+        skill = _skill(e)
+        Y = {"any new bet within 1 day, change": (e.any_post1 - e.any_pre1, []),
+             "log(1+new bets) 7 days, change": (e.ln_n7 - e.ln_npre7, []),
+             "placed another bet within 30 days": (e.back30, skill)}
+        for size_name, v in (("stake of the bet", e.ls), ("mean stake of the account's earlier bets", e.ls - e.rel_past)):
+            so = got[size_name]
+            dollars = np.round(np.exp(v), size.STAKE_DECIMALS)
+            edge = round(float(dollars.dropna().median()), size.STAKE_DECIMALS)
+            assert so["edges"] == pytest.approx([edge])
+            grp = pd.Series(np.where(v.notna(), (dollars >= edge).astype(int), -1), index=e.index)
+            z = (v - v.mean()) / v.std(ddof=0)
+            for lab, (y, ctrl) in Y.items():
+                for g in (0, 1):
+                    m = e[grp == g]
+                    assert close(so["by_group"][lab][g]["w"], w(m, y, base + ctrl)), (name, size_name, lab, g)
+                    if lab.startswith("any"):
+                        assert close(so["by_group"][lab][g]["placebo_before_the_bet"], w(m, e.any_ent1, base + skill))
+                    checked += 1
+                # winning times the standardised log size, with the size and the price times the size
+                cols = [e.W * z, *base, z, e.c_tok * z, *ctrl]
+                assert close(so["per_sd"][lab], w(e, y, cols)), (name, size_name, lab)
+                checked += 1
+            cols = [e.W * z, *base, z, e.c_tok * z, *skill]
+            assert close(so["per_sd"]["any new bet within 1 day, change, placebo before the bet"], w(e, e.any_ent1, cols))
+        prev = e.ls - e.rel_past
+        zp = (prev - prev.mean()) / prev.std(ddof=0)
+        le = e.ln_npast - e.ln_npast.mean()
+        y = e.any_post1 - e.any_pre1
+        both = got["stake_and_experience"]
+        assert close(both["W:z"], w(e, y, [e.W * zp, *base, zp, le, e.W * le, e.c_tok * zp, e.c_tok * le]))
+        assert close(both["W:e"], w(e, y, [e.W * le, *base, zp, le, e.W * zp, e.c_tok * zp, e.c_tok * le]))
+        checked += 2
+    assert checked > 25
+
+
+def test_size_and_the_round_bets_against_plain_least_squares(rec, tmp_path, monkeypatch):
+    b = _read(f"{rec['c']}/bets.parquet")
+    # two bets of less than a hundredth of a cent: they have no size and are left out
+    tiny = b.index[b.clsc == 0][[1, 7]]
+    b.loc[tiny, "qty"] = np.asarray(1e-5, b.qty.dtype)
+    src = str(tmp_path / "bets.parquet")
+    b.to_parquet(src)
+    b = _read(src)
+    assert size.MIN_ROWS > len(b)
+    counts = np.sort(b[b.clsc == 0].groupby("wid").size().to_numpy())
+    fewest = int(counts[len(counts) // 2])           # an account of the first class has exactly this many
+    assert counts[0] < fewest and (counts >= fewest).sum() >= 3 and (counts > fewest).sum() >= 2
+    for name, v in (("MIN_ROWS", SMALL), ("N_GROUPS", 2), ("MIN_ROUND_BETS", fewest), ("MIN_ACCOUNTS", 2)):
+        monkeypatch.setattr(size, name, v)
+    b["y"], b["pu"] = (b.side > 0).astype(float), (b.streak > 0).astype(float)
+    b["against"] = (np.sign(b.streak) != b.side).astype(float)
+    b["ret"] = np.where(b.side > 0, b.up, 1 - b.up) - b.c_tok.astype(float)
+    b["usd"] = np.round(b.qty.astype(float) * b.c_tok.astype(float), size.STAKE_DECIMALS)
+    assert (b.usd == 0).sum() == 2
+
+    def compare(res, step_of):
+        checked = 0
+        for ci, name in enumerate(("human", "automated", "occasional")):
+            step = step_of(int((b.clsc == ci).sum()))
+            d = b[(b.clsc == ci) & (b.usd > 0) & (b.rnd % step == 0)]
+            if (b.clsc == ci).sum() < SMALL or len(d) < SMALL:
+                assert name not in res
+                continue
+            got = res[name]
+            assert (got["bets"], got["accounts"], got["one_round_in"]) == (len(d), d.wid.nunique(), step)
+            assert got["bets_of_the_class"] == (b.clsc == ci).sum()
+            edge = round(float(d.usd.median()), size.STAKE_DECIMALS)
+            assert got["edges"] == pytest.approx([edge])
+            for g, m in enumerate((d.usd < edge, d.usd >= edge)):
+                e, r = d[m], got["by_group"][g]
+                if len(e) < SMALL:
+                    assert r is None
+                    continue
+                assert r["bets"] == len(e) and r["mean_return"] == pytest.approx(e.ret.mean())
+                assert r["with_last_result"] == pytest.approx(1 - e.against.mean())
+                assert _same([r["plain"]["b"], r["plain"]["se"]], _first_coef(e.y, [e.pu], e.wid, e.rnd))
+                assert _same([r["within_account"]["b"], r["within_account"]["se"]],
+                             _first_coef(e.y, [e.pu], e.wid, e.rnd, fe=e.wid))
+                assert _same([r["against_minus_with_return"]["b"], r["against_minus_with_return"]["se"]],
+                             _first_coef(e.ret, [e.against], e.rnd, e.wid))
+                checked += 3
+            z = np.log(d.usd)
+            z = (z - z.mean()) / z.std(ddof=0)
+            assert _same([got["per_sd_bet"]["b"], got["per_sd_bet"]["se"]],
+                         _first_coef(d.y, [d.pu * z, d.pu, z], d.wid, d.rnd, fe=d.wid))
+            a = d.groupby("wid").usd.agg(["median", "size"])
+            a = a[a["size"] >= fewest]
+            if len(a) >= 2:
+                za = d.wid.map(size.zlog(np.round(a["median"], size.STAKE_DECIMALS)))
+                e, k = d[za.notna()], za[za.notna()]
+                assert got["per_sd_account"]["accounts"] == len(a)
+                assert _same([got["per_sd_account"]["b"], got["per_sd_account"]["se"]],
+                             _first_coef(e.y, [e.pu * k, e.pu], e.wid, e.rnd, fe=e.wid))
+                checked += 1
+            else:
+                assert "per_sd_account" not in got
+            checked += 1
+        return checked
+
+    assert compare(size.round_tests(src, tmp_path / "size.json"), lambda n: 1) > 6
+    assert json.loads((tmp_path / "size.json").read_text()).keys() <= {"human", "automated", "occasional"}
+    # a class with more bets than the cap: the bets of one round in two, three, ...
+    cap = int((b.clsc == 0).sum() / 1.5)
+    monkeypatch.setattr(size, "MAX_ROUND_BETS", cap)
+    assert compare(size.round_tests(src, tmp_path / "size2.json"), lambda n: math.ceil(n / cap)) > 3

@@ -252,6 +252,39 @@ def v2_windows(tape_dir, window=V2_WINDOW):
     return rng, lo0, hi1, (hi1 - lo0) // window + 1
 
 
+def v2_tokens_sql(conditions, exclude_mk=None) -> str:
+    """SQL of the token table of the second record (token_id, cid, oi): the two tokens of every binary
+    market of the registry `conditions` that is not part of a multi-outcome group and is not in the market
+    table `exclude_mk`; `oi` is 0 for the first outcome."""
+    excl = (f"AND condition_id NOT IN (SELECT cid FROM '{sql_path(exclude_mk)}')"
+            if exclude_mk else "")
+    return f"""WITH k AS (SELECT * FROM '{sql_path(conditions)}' WHERE NOT neg_risk AND outcome_slot_count=2
+                 AND token0 IS NOT NULL AND token1 IS NOT NULL {excl})
+      SELECT token0 token_id, condition_id cid, 0 oi FROM k
+      UNION ALL SELECT token1, condition_id, 1 FROM k"""
+
+
+def v2_fills_sql(src, lo, hi) -> str:
+    """SQL of the usable fills of the second record in the blocks `lo` (included) to `hi` (excluded) of the
+    tape files `src`, for the tokens of a table `tok` (`v2_tokens_sql`).
+
+    One row per resting order filled: maker (the account whose order rested), taker (the account that sent
+    the order), cid, ts, o (position of the log entry in the chain), ms (direction of the change in the
+    maker's exposure to the first outcome; the taker's is the opposite), pe (price of the first outcome),
+    sh (shares), usdc. A log entry stored twice is read once."""
+    exch = ",".join(f"'{e}'" for e in V2_EXCHANGES)
+    return f"""SELECT lower(r.maker) maker, lower(r.taker) taker, t.cid, r.ts, r.blk * 100000 + r.evt o,
+                 (CASE WHEN (r.side='BUY') = (t.oi=0) THEN 1 ELSE -1 END)::INT ms,
+                 CASE WHEN t.oi=0 THEN r.price ELSE 1-r.price END pe, r.shares sh, r.usdc
+          FROM (SELECT DISTINCT ON (tx_hash, evt_index) maker, taker, side, token_id, usdc, shares,
+                       price, epoch(ts_utc)::BIGINT ts, block_number blk, evt_index evt
+                FROM {src} WHERE exchange IN ({exch}) AND event='OrderFilled'
+                  AND NOT is_taker_order AND block_number >= {lo} AND block_number < {hi}) r
+          JOIN tok t USING(token_id)
+          WHERE r.price>0 AND r.price<1 AND r.usdc>0 AND r.shares>0
+            AND lower(r.maker)<>lower(r.taker)"""
+
+
 def v2_trades(tape_dir, conditions, out_dir, exclude_mk=None, w0=None, w1=None,
               memory_limit="6GB", threads=8, window=V2_WINDOW) -> dict:
     """Trade table of the second record for the windows `w0`..`w1`, in pieces under `out_dir`/f/k=<K>,
@@ -267,18 +300,11 @@ def v2_trades(tape_dir, conditions, out_dir, exclude_mk=None, w0=None, w1=None,
     w0 = 0 if w0 is None else max(0, w0)
     w1 = nw - 1 if w1 is None else min(w1, nw - 1)
     c = _connect(out / f"x_{w0}.db", out / f"_spillx_{w0}", memory_limit, threads)
-    excl = (f"AND condition_id NOT IN (SELECT cid FROM '{sql_path(exclude_mk)}')"
-            if exclude_mk else "")
-    c.execute(f"""CREATE OR REPLACE TABLE tok AS
-      WITH k AS (SELECT * FROM '{sql_path(conditions)}' WHERE NOT neg_risk AND outcome_slot_count=2
-                 AND token0 IS NOT NULL AND token1 IS NOT NULL {excl})
-      SELECT token0 token_id, condition_id cid, 0 oi FROM k
-      UNION ALL SELECT token1, condition_id, 1 FROM k""")
+    c.execute(f"CREATE OR REPLACE TABLE tok AS {v2_tokens_sql(conditions, exclude_mk)}")
     n_tok = c.sql("SELECT count(*) FROM tok").fetchone()[0]
     t = time.time()
     print(f"{len(rng)} chunk files, blocks {lo0}-{hi1}, {nw} windows of {window} blocks; "
           f"tokens {n_tok:,}", flush=True)
-    exch = ",".join(f"'{e}'" for e in V2_EXCHANGES)
     tot = 0
     for i in range(w0, w1 + 1):
         mark = out / "_done" / f"{i:04d}"
@@ -296,18 +322,7 @@ def v2_trades(tape_dir, conditions, out_dir, exclude_mk=None, w0=None, w1=None,
         if not files:
             mark.write_text(f"0 0 {lo} {end}")
             continue
-        src = _file_list(files)
-        c.execute(f"""CREATE OR REPLACE TABLE r AS
-          SELECT lower(r.maker) maker, lower(r.taker) taker, t.cid, r.ts, r.blk * 100000 + r.evt o,
-                 (CASE WHEN (r.side='BUY') = (t.oi=0) THEN 1 ELSE -1 END)::INT ms,
-                 CASE WHEN t.oi=0 THEN r.price ELSE 1-r.price END pe, r.shares sh, r.usdc
-          FROM (SELECT DISTINCT ON (tx_hash, evt_index) maker, taker, side, token_id, usdc, shares,
-                       price, epoch(ts_utc)::BIGINT ts, block_number blk, evt_index evt
-                FROM {src} WHERE exchange IN ({exch}) AND event='OrderFilled'
-                  AND NOT is_taker_order AND block_number >= {lo} AND block_number < {hi}) r
-          JOIN tok t USING(token_id)
-          WHERE r.price>0 AND r.price<1 AND r.usdc>0 AND r.shares>0
-            AND lower(r.maker)<>lower(r.taker)""")
+        c.execute(f"CREATE OR REPLACE TABLE r AS {v2_fills_sql(_file_list(files), lo, hi)}")
         n = c.sql("SELECT count(*) FROM r").fetchone()[0]
         if n:
             c.execute(f"""COPY (SELECT *, (hash(wallet)%{N_CLASSES})::INT k FROM (

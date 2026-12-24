@@ -3,6 +3,8 @@
   * `fe_ols`: OLS with one absorbed fixed effect and cluster-robust covariance, one- or two-way;
   * `ols_lean`: the same numbers as `fe_ols` without a fixed effect, for samples too large to hold the
     score matrix;
+  * `wls`: weighted least squares with the same covariance, and `mean_se`, a mean with its clustered
+    standard error;
   * `twfe`: OLS with two absorbed fixed effects, removed by alternating projections;
   * `boot_ratio_diff`: bootstrap over accounts of a difference between two ratios of sums.
 
@@ -89,6 +91,77 @@ def fe_ols(y, X, fe=None, cl=None, cl2=None, nested=True, names=None):
     return {"coef": dict(zip(names, b.tolist())), "se": dict(zip(names, se.tolist())), "n": int(n),
             "cells": int(ng), "clusters": int(G1), "clusters2": (int(G2) if G2 else None),
             "ymean": float(y.mean()) if n else None, "V": Vc}
+
+
+def wls(y, X, w=None, cl=None, cl2=None, names=None):
+    """Weighted least squares of y on an intercept (not reported) and X, with cluster-robust covariance.
+
+    The weights are taken as given (the dollars at stake, say), so a coefficient on a dummy variable is a
+    difference between two weighted means. The covariance is the sandwich of the weighted scores, one- or
+    two-way, with the factor G/(G-1) of each set of clusters. Without weights the numbers are those of
+    fe_ols(y, X, cl=cl, cl2=cl2). Rows with a missing value or a weight that is not positive are dropped."""
+    y = np.asarray(y, float)
+    X = np.asarray(X, float)
+    if X.ndim == 1:
+        X = X[:, None]
+    w = np.ones(len(y)) if w is None else np.asarray(w, float)
+    ok = np.isfinite(y) & np.isfinite(X).all(1) & np.isfinite(w) & (w > 0)
+    c1 = _codes(cl)[ok] if cl is not None else np.arange(int(ok.sum()))
+    c2 = _codes(cl2)[ok] if cl2 is not None else None
+    y, X, w = y[ok], X[ok], w[ok]
+    c1 = pd.factorize(c1)[0]
+    n, k = X.shape
+    sw = w.sum()
+    ym = float(w @ y / sw)
+    yt = y - ym
+    Xt = X - (w @ X) / sw
+    XtXi = np.linalg.pinv(Xt.T @ (Xt * w[:, None]))
+    b = XtXi @ (Xt.T @ (w * yt))
+    e = yt - Xt @ b
+    U = Xt * (w * e)[:, None]
+
+    def V(c):
+        M, G = _meat(U, c)
+        return XtXi @ M @ XtXi * (G / (G - 1.0)), G
+
+    Vc, G1 = V(c1)
+    G2 = None
+    if c2 is not None:
+        c2 = pd.factorize(c2)[0]
+        V2, G2 = V(c2)
+        V12, _ = V(pd.factorize(c1.astype(np.int64) * (int(c2.max()) + 1) + c2)[0])
+        Vc = Vc + V2 - V12
+    se = np.sqrt(np.clip(np.diag(Vc), 0, None))
+    names = names or [f"x{j}" for j in range(k)]
+    return {"coef": dict(zip(names, b.tolist())), "se": dict(zip(names, se.tolist())), "n": int(n),
+            "cells": 1, "clusters": int(G1), "clusters2": (int(G2) if G2 else None), "ymean": ym, "V": Vc}
+
+
+def mean_se(y, cl=None, cl2=None, w=None):
+    """Mean of y, weighted by `w` when given, with its cluster-robust standard error (one- or two-way,
+    the factor G/(G-1) on each set of clusters), and the number of rows. Missing values are dropped."""
+    y = np.asarray(y, float)
+    w = np.ones(len(y)) if w is None else np.asarray(w, float)
+    ok = np.isfinite(y) & np.isfinite(w) & (w > 0)
+    n = int(ok.sum())
+    if n == 0:
+        return float("nan"), float("nan"), 0
+    c1 = pd.factorize(_codes(cl)[ok])[0] if cl is not None else np.arange(n)
+    c2 = pd.factorize(_codes(cl2)[ok])[0] if cl2 is not None else None
+    y, w = y[ok], w[ok]
+    sw = w.sum()
+    m = float(w @ y / sw)
+    u = w * (y - m)
+
+    def var(c):
+        G = int(c.max()) + 1
+        s = np.bincount(c, weights=u, minlength=G)
+        return (float(s @ s) / sw ** 2 * (G / (G - 1.0))) if G > 1 else float("nan")
+
+    v = var(c1)
+    if c2 is not None:
+        v = v + var(c2) - var(pd.factorize(c1.astype(np.int64) * (int(c2.max()) + 1) + c2)[0])
+    return m, (float(np.sqrt(max(v, 0.0))) if np.isfinite(v) else float("nan")), n
 
 
 def fmt(r, name, scale=1.0, digits=4):

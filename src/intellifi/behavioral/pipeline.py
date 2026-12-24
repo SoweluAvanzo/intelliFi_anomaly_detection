@@ -40,7 +40,13 @@ from . import HALF_SAMPLE_CLASSES, N_CLASSES, records
 # memory ceilings in GB, from the peaks measured on the two records
 CAPS = {"consolidate": 6, "positions": 7, "signals": 6, "anchors": 6, "accounts": 3, "panel": 7,
         "events": 9, "bets": 6, "events-past": 5, "classes": 8, "certain": 3, "test-panel": 14,
-        "test-twoway": 14, "test-events": 14, "test-cluster": 14, "test-rounds": 18}
+        "test-twoway": 14, "test-events": 14, "test-cluster": 14, "test-rounds": 18, "fees": 8,
+        "test-cost-panel": 14, "test-cost-events": 14, "test-cost-rounds": 12, "parties-v1": 11,
+        "parties-v2": 11, "parties-check": 6, "test-parties": 16, "test-size-panel": 16,
+        "test-size-events": 14, "test-size-rounds": 12}
+# the steps that read the event tables with their past-only controls
+EVENT_STEPS = ("test-events", "test-cluster", "test-cost-panel", "test-cost-events", "test-parties",
+               "test-size-panel", "test-size-events")
 CLASS_FILES = ("acct", "sig", "anchors", "panel", "ev", "bets")
 INTERMEDIATES = ("f.parquet", "rows.parquet", "eod.parquet", "entries.parquet")
 
@@ -80,6 +86,24 @@ class Record:
     @property
     def certain(self) -> Path:
         return self.dir / "sure_wid.parquet"
+
+    @property
+    def fee_days(self) -> Path:
+        return self.dir / "fee_days.parquet"
+
+    @property
+    def fee_bets(self) -> Path:
+        return self.dir / "fee_bets.parquet"
+
+    @property
+    def parties(self) -> Path:
+        """Folder of the tables that keep the two parties of every fill (`counterparty`)."""
+        return self.dir / "cp"
+
+    @property
+    def parties_checked(self) -> Path:
+        """Written when the tables of the two parties reconcile with the account tables."""
+        return self.parties / "checked.json"
 
     @property
     def results(self) -> Path:
@@ -350,6 +374,25 @@ def test_jobs(rec: Record, results: Path | None = None, named=None, profiles=Non
              j("h34_cluster", "test-cluster", E, out / "h34_cluster.json"),
              j("h5", "test-rounds", B, rec.rounds, out / "h5.json"),
              j("h5_sure", "test-rounds", B, rec.rounds, out / "h5_sure.json", *sure)]
+    # what the patterns cost; the fee tables exist for the second record once `fees` has run
+    days = ("--fees", rec.fee_days) if rec.kind == "v2" and rec.fee_days.exists() else ()
+    bets = ("--fees", rec.fee_bets) if rec.kind == "v2" and rec.fee_bets.exists() else ()
+    fee_mk = ("--fee-mk", rec.fee_mk, "--mkid", rec.mkid) if rec.kind == "v1" else ()
+    jobs += [j("cost_panel", "test-cost-panel", P, A, rec.mkid, rec.px, out / "cost_panel.json",
+               "--lo", 0.10, "--hi", 0.90, "--ev-glob", E, *excl, *days),
+             j("cost_events", "test-cost-events", E, out / "cost_events.json", *bets, *fee_mk),
+             j("cost_rounds", "test-cost-rounds", B, out / "cost_rounds.json")]
+    # the patterns against the size of the account; the dollars traded need the tables of `counterparty`
+    volume = rec.parties / "volume.parquet"
+    jobs += [j("size_panel", "test-size-panel", P, A, rec.mkid, rec.px, E, out / "size_panel.json",
+               "--lo", 0.10, "--hi", 0.90, *excl, *(("--volume", volume) if volume.exists() else ())),
+             j("size_events", "test-size-events", E, out / "size_events.json"),
+             j("size_rounds", "test-size-rounds", B, out / "size_rounds.json")]
+    # who is on the other side of the trades: only once the two parties of every fill have been extracted
+    # and reconciled with the account tables (`counterparty.check`)
+    if rec.parties_checked.exists():
+        jobs.append(j("parties", "test-parties", rec.dir, P, A, rec.mkid, rec.px, E, out / "parties.json",
+                      "--lo", 0.10, "--hi", 0.90, *excl))
     return jobs
 
 
@@ -382,6 +425,21 @@ def _pool(jobs: list[Job], out: Path, n: int, budget_gb: float) -> dict[str, int
     return status
 
 
+def ensure_event_controls(rec: Record, out: Path, jobs: int = 1, budget_gb: float = 24) -> dict[str, int]:
+    """Build the event tables with their past-only controls (`events.add_past`) for the finished groups whose
+    table is missing or older than its events. Returns exit status by job name."""
+    past = [Job(f"past_c{k:02d}", "events-past",
+                (rec.class_dir(k) / "ev.parquet", rec.mk, rec.mkid, rec.class_dir(k) / "ev2.parquet"),
+                CAPS["events-past"])
+            for k in rec.done() if _stale(rec.class_dir(k) / "ev2.parquet", rec.class_dir(k) / "ev.parquet")]
+    status = _pool(past, Path(out), max(jobs, 1), budget_gb)
+    if any(status.values()):
+        raise RuntimeError("the past-only controls could not be built for every group")
+    for job in past:
+        (Path(out) / f"{job.name}.txt").unlink(missing_ok=True)
+    return status
+
+
 def run_tests(rec: Record, only=None, jobs: int = 1, budget_gb: float = 24, results=None,
               **inputs) -> dict[str, int]:
     """Run the tests of a record on the account groups that are finished. Returns exit status by name.
@@ -405,16 +463,8 @@ def run_tests(rec: Record, only=None, jobs: int = 1, budget_gb: float = 24, resu
             raise ValueError(f"unknown tests: {sorted(unknown)}")
         todo = [j for j in todo if j.name in only]
     status: dict[str, int] = {}
-    if any(j.step in ("test-events", "test-cluster") for j in todo):
-        past = [Job(f"past_c{k:02d}", "events-past",
-                    (rec.class_dir(k) / "ev.parquet", rec.mk, rec.mkid,
-                     rec.class_dir(k) / "ev2.parquet"), CAPS["events-past"])
-                for k in done if _stale(rec.class_dir(k) / "ev2.parquet", rec.class_dir(k) / "ev.parquet")]
-        status.update(_pool(past, out, max(jobs, 1), budget_gb))
-        if any(status.values()):
-            raise RuntimeError("the past-only controls could not be built for every group")
-        for job in past:
-            (out / f"{job.name}.txt").unlink(missing_ok=True)
+    if any(j.step in EVENT_STEPS for j in todo):
+        status.update(ensure_event_controls(rec, out, jobs, budget_gb))
     if any("--certain" in j.args for j in todo):
         rc = run_step("certain", [rec.dir], out / "certain.txt")
         status["certain"] = rc

@@ -64,6 +64,26 @@ def _parser() -> argparse.ArgumentParser:
     add("test-cluster", "ev_glob", "out_json",
         only={"default": None, "help": "names of the groups of accounts, separated by semicolons"})
     add("test-rounds", "bets_glob", "rounds", "out_json", certain={"default": None})
+    # what the patterns cost
+    add("fees", "tape_dir", "conditions", "record_dir", memory_limit=mem, threads=thr)
+    add("test-cost-panel", "panel_glob", "acct_glob", "mkid", "px", "out_json", fees={"default": None},
+        ev_glob={"default": None}, **band)
+    add("test-cost-events", "ev_glob", "out_json", fees={"default": None}, fee_mk={"default": None},
+        mkid={"default": None})
+    add("test-cost-rounds", "bets_glob", "out_json")
+    # the two parties of every fill
+    add("parties-v1", "archive_dir", "record_dir", out_dir={"default": None}, memory_limit=mem, threads=thr)
+    add("parties-v2", "tape_dir", "conditions", "record_dir", out_dir={"default": None},
+        exclude_mk={"default": None}, w0={"type": int, "default": None},
+        w1={"type": int, "default": None}, memory_limit=mem, threads=thr)
+    add("parties-check", "record_dir", out_dir={"default": None})
+    add("test-parties", "record_dir", "panel_glob", "acct_glob", "mkid", "px", "ev_glob", "out_json",
+        out_dir={"default": None}, **band)
+    # the patterns against the size of the account
+    add("test-size-panel", "panel_glob", "acct_glob", "mkid", "px", "ev_glob", "out_json",
+        volume={"default": None}, **band)
+    add("test-size-events", "ev_glob", "out_json")
+    add("test-size-rounds", "bets_glob", "out_json")
     return ap
 
 
@@ -155,6 +175,43 @@ def main(argv=None) -> None:
     elif s == "test-rounds":
         from . import rounds
         rounds.tests(a.bets_glob, a.rounds, a.out_json, certain=a.certain)
+    elif s == "fees":
+        from . import cost
+        cost.order_fees(a.tape_dir, a.conditions, a.record_dir, **t)
+    elif s == "test-cost-panel":
+        from . import cost
+        cost.panel_tests(a.panel_glob, a.acct_glob, a.mkid, a.px, a.out_json, lo=a.lo, hi=a.hi,
+                         gap_mk=a.gap_mk, fee_mk=a.fee_mk, fees=a.fees, ev_glob=a.ev_glob)
+    elif s == "test-cost-events":
+        from . import cost
+        cost.volume_tests(a.ev_glob, a.out_json, fees=a.fees, fee_mk=a.fee_mk, mkid=a.mkid)
+    elif s == "test-cost-rounds":
+        from . import cost
+        cost.round_tests(a.bets_glob, a.out_json)
+    elif s == "parties-v1":
+        from . import counterparty
+        print(counterparty.extract_v1(a.archive_dir, a.record_dir, a.out_dir, **t))
+    elif s == "parties-v2":
+        from . import counterparty
+        print(counterparty.extract_v2(a.tape_dir, a.conditions, a.record_dir, a.out_dir,
+                                      exclude_mk=a.exclude_mk, w0=a.w0, w1=a.w1, **t))
+    elif s == "parties-check":
+        from . import counterparty
+        counterparty.check(a.record_dir, a.out_dir)
+    elif s == "test-parties":
+        from . import counterparty
+        counterparty.tests(a.record_dir, a.panel_glob, a.acct_glob, a.mkid, a.px, a.ev_glob, a.out_json,
+                           out_dir=a.out_dir, lo=a.lo, hi=a.hi, gap_mk=a.gap_mk, fee_mk=a.fee_mk)
+    elif s == "test-size-panel":
+        from . import size
+        size.panel_tests(a.panel_glob, a.acct_glob, a.mkid, a.px, a.ev_glob, a.out_json, lo=a.lo, hi=a.hi,
+                         gap_mk=a.gap_mk, fee_mk=a.fee_mk, volume=a.volume)
+    elif s == "test-size-events":
+        from . import size
+        size.event_tests(a.ev_glob, a.out_json)
+    elif s == "test-size-rounds":
+        from . import size
+        size.round_tests(a.bets_glob, a.out_json)
 
 
 if __name__ == "__main__":

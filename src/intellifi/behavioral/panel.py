@@ -146,16 +146,17 @@ def _clean(o):
 
 
 def load(panel_glob, acct_glob, mkid, lo=0.10, hi=0.90, gap_mk=None, fee_mk=None, certain=None,
-         memory_limit="4GB", threads=6) -> pd.DataFrame:
+         memory_limit="4GB", threads=6, extra=()) -> pd.DataFrame:
     """Panel rows with the previous close in [lo, hi] and a position not exactly at break-even, with the
     regressors of the tests. With `certain` (parquet of account ids) only the listed accounts stay
-    "automated"; the other automated accounts are moved to "unclassified"."""
+    "automated"; the other automated accounts are moved to "unclassified". `extra` names columns to keep
+    among those the tests of this module do not use: q, age, d_end, add_pe."""
     auto = (f"(CASE WHEN p.wid IN (SELECT wid FROM '{sql_path(certain)}') THEN 1 ELSE 3 END)"
             if certain else "1")
     con = connect(memory_limit=memory_limit, threads=threads)
     p = con.sql(f"""SELECT p.wid, p.d, m.mid, p.q, p.avgc, p.side::TINYINT side, p.age, p.p_prev,
                p.p_close, p.sold_tk, p.sold_mk, p.add_tk, p.add_mk, p.sell_pe::FLOAT sell_pe,
-               p.payoff1, p.d_end,
+               p.add_pe::FLOAT add_pe, p.payoff1, p.d_end,
                (CASE a.cls WHEN 'human' THEN 0 WHEN 'automated' THEN {auto}
                            WHEN 'occasional' THEN 2 ELSE 3 END)::TINYINT clsc
         FROM read_parquet('{sql_path(panel_glob)}') p
@@ -180,7 +181,7 @@ def load(panel_glob, acct_glob, mkid, lo=0.10, hi=0.90, gap_mk=None, fee_mk=None
     p["mds"] = pd.factorize((p.mid.to_numpy(np.int64) * 100000 + p.d.to_numpy(np.int64)) * 2
                             + (p.side.to_numpy() > 0))[0]
     p["tte"] = np.log1p((p.d_end - p.d).clip(lower=0))
-    return p.drop(columns=["q", "age", "d_end", "mid", "clsc"])
+    return p.drop(columns=[c for c in ("q", "age", "d_end", "add_pe", "mid", "clsc") if c not in extra])
 
 
 def _block(p, res, title, y, x, key):
